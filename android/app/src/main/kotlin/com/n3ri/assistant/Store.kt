@@ -14,7 +14,7 @@ enum class Sensitivity(val score: Float, val threshold: Float) {
     LOOSE(2.5f, 0.1f),
 }
 
-enum class StartMethod { ASSIST, TAP, SWIPE }
+enum class StartMethod { ASSIST, TAP }
 
 /** Settings and state that must survive a restart. Reads in a composable follow each write. */
 class Store private constructor(context: Context) {
@@ -27,7 +27,7 @@ class Store private constructor(context: Context) {
         { putInt("sensitivity", it.ordinal) },
     )
     var startMethod: StartMethod by Pref(
-        { StartMethod.entries[getInt("startMethod", StartMethod.ASSIST.ordinal)] },
+        { StartMethod.entries.getOrElse(getInt("startMethod", 0)) { StartMethod.ASSIST } },
         { putInt("startMethod", it.ordinal) },
     )
     var carAddress: String? by Pref({ getString("carAddress", null) }, { putString("carAddress", it) })

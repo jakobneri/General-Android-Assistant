@@ -1,19 +1,16 @@
 package com.n3ri.assistant
 
 import android.accessibilityservice.AccessibilityService
-import android.accessibilityservice.GestureDescription
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.graphics.Path
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
-import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.runtime.getValue
@@ -172,22 +169,6 @@ class PhoneControlService : AccessibilityService() {
 
     // Claude
 
-    /** The diagonal swipe from a lower corner, with which Android opens the default assistant. */
-    fun swipeForAssistant() {
-        main.postDelayed({
-            val screen = getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
-            val path = Path().apply {
-                moveTo(4f, screen.height() - 4f)
-                lineTo(screen.width() * 0.5f, screen.height() - screen.width() * 0.5f)
-            }
-            val gesture = GestureDescription.Builder()
-                .addStroke(GestureDescription.StrokeDescription(path, 0, SWIPE_MS))
-                .build()
-            val sent = dispatchGesture(gesture, null, null)
-            EventLog.add(this, "Wischgeste ${if (sent) "ausgeführt" else "abgelehnt"}")
-        }, TICK_MS)
-    }
-
     fun tapVoiceMode() {
         if (job == null) start(VoiceJob())
     }
@@ -268,7 +249,6 @@ class PhoneControlService : AccessibilityService() {
         )
         private const val TICK_MS = 300L
         private const val WATCH_MS = 8_000L
-        private const val SWIPE_MS = 200L
         private const val MAX_NODES = 600
         private const val MAX_PARENTS = 6
 

@@ -23,8 +23,7 @@
     <string name="method">Start von Claude</string>
     <string name="method_assist">Assistent aufrufen</string>
     <string name="method_tap">App antippen</string>
-    <string name="method_swipe">Wischgeste</string>
-    <string name="method_hint">„Assistent aufrufen“ braucht Claude als Standard-Assistenten. Nur dieser Weg kann ohne Entsperren gehen. „Wischgeste“ wischt für dich aus der unteren Ecke, dafür muss die Gestensteuerung von Android an sein.</string>
+    <string name="method_hint">„Assistent aufrufen“ braucht Claude als Standard-Assistenten. Dann öffnet sich dasselbe Fenster wie beim langen Druck auf Ein/Aus. Nur dieser Weg kann ohne Entsperren gehen.</string>
     <string name="assist_refused">Der Assistent hat nicht reagiert, die Claude-App öffnet sich.</string>
     <string name="assistant_settings">Standard-Assistent</string>
     <string name="sensitivity">Empfindlichkeit</string>
@@ -69,6 +68,8 @@
     <string name="channel_quiet">Lauschen</string>
     <string name="channel_urgent">Auto und Hinweise</string>
     <string name="stop">Beenden</string>
+    <string name="hide_notice">Benachrichtigung ausblenden</string>
+    <string name="hide_notice_hint">Schalte dort „Lauschen“ aus. „Hey Claude“ hört weiter zu, und Hinweise zum Auto kommen weiterhin.</string>
     <string name="notice_listening">Hey Claude</string>
     <string name="notice_listening_text">Das Mikrofon lauscht nur auf dem Handy.</string>
     <string name="notice_car_title">Auto verbunden</string>

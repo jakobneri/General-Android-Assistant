@@ -21,6 +21,7 @@ import com.n3ri.assistant.EventLog
 import com.n3ri.assistant.PhoneControlService
 import com.n3ri.assistant.R
 import com.n3ri.assistant.Sensitivity
+import com.n3ri.assistant.Notices
 import com.n3ri.assistant.StartMethod
 import com.n3ri.assistant.Store
 import com.n3ri.assistant.battery.BatteryTotals
@@ -82,7 +83,6 @@ private fun WakeField(store: Store, refresh: Int, askMicrophone: () -> Unit) {
         stringResource(R.string.method),
         listOf(
             StartMethod.ASSIST to stringResource(R.string.method_assist),
-            StartMethod.SWIPE to stringResource(R.string.method_swipe),
             StartMethod.TAP to stringResource(R.string.method_tap),
         ),
         store.startMethod,
@@ -95,6 +95,8 @@ private fun WakeField(store: Store, refresh: Int, askMicrophone: () -> Unit) {
         if (listening) Pill(stringResource(R.string.test_start), filled = false) { WakeWordService.test(context) }
     }
     if (listening) Words(stringResource(R.string.test_hint))
+    Pill(stringResource(R.string.hide_notice), filled = false) { context.open(Notices.listeningSettings(context)) }
+    Words(stringResource(R.string.hide_notice_hint))
     Choice(
         stringResource(R.string.sensitivity),
         listOf(

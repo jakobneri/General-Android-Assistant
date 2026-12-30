@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.Settings
 import com.n3ri.assistant.car.UnlockActivity
 import com.n3ri.assistant.wake.WakeWordService
 
@@ -32,6 +33,14 @@ object Notices {
             .setOngoing(true)
             .addAction(Notification.Action.Builder(null, context.getString(R.string.stop), stop).build())
             .build()
+    }
+
+    /** Android's page for the listening notice only. The service goes on when the owner turns the notice off. */
+    fun listeningSettings(context: Context): Intent {
+        channels(context)
+        return Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            .putExtra(Settings.EXTRA_CHANNEL_ID, QUIET)
     }
 
     fun askUnlock(context: Context) {

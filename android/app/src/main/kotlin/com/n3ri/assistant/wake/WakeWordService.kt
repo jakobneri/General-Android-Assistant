@@ -27,6 +27,7 @@ import com.n3ri.assistant.EventLog
 import com.n3ri.assistant.Notices
 import com.n3ri.assistant.PhoneControlService
 import com.n3ri.assistant.R
+import com.n3ri.assistant.StartMethod
 import com.n3ri.assistant.Store
 import com.n3ri.assistant.battery.BatteryTrial
 
@@ -183,10 +184,15 @@ class WakeWordService : Service() {
         val locked = getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
         EventLog.add(this, "$reason, Handy ${if (locked) "gesperrt" else "entsperrt"}")
         restartSegment()
-        // The accessibility service gives the app the right to open a screen from the background.
-        val source: Context = PhoneControlService.instance ?: this
         PhoneControlService.instance?.watchClaude()
-        source.startActivity(WakeActivity.intent(this))
+        val inUse = !locked && getSystemService(android.os.PowerManager::class.java).isInteractive
+        if (inUse && Store.of(this).startMethod == StartMethod.ASSIST && PowerButtonAssist.launch(this)) {
+            WakeActivity.vibrate(this)
+        } else {
+            // The accessibility service gives the app the right to open a screen from the background.
+            val source: Context = PhoneControlService.instance ?: this
+            source.startActivity(WakeActivity.intent(this))
+        }
         handover = Handover().also { main.post(it) }
     }
 
