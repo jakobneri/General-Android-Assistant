@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="field_clock">#FFF7BCCB</color>
+    <color name="point">#FF0A0A0A</color>
+
+    <style name="Theme.Assistant" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/field_clock</item>
+    </style>
+</resources>
