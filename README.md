@@ -4,7 +4,7 @@ Android-App, die Handyfunktionen per MCP an Claude und andere KI-Modelle gibt.
 
 Stand: Testversion 0.1.0. Sie prüft das Aktivierungswort und den Headunit-Server von Android Auto, bevor die übrigen Funktionen entstehen.
 
-- Spec (Entwurf, nicht freigegeben): [specs/001-android-phone-functions/spec.md](specs/001-android-phone-functions/spec.md)
+- Spec (freigegeben): [specs/001-android-phone-functions/spec.md](specs/001-android-phone-functions/spec.md)
 - App: `android/`, Kotlin und Jetpack Compose, ein Modul `app`
 - Regeln für die Arbeit mit Claude: [CLAUDE.md](CLAUDE.md)
 

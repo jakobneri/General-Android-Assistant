@@ -1,6 +1,6 @@
 # Hinweise für Claude
 
-- Die Spec in `specs/001-android-phone-functions/spec.md` ist ein Entwurf. Baue keine Funktionen, bevor der Besitzer des Repos sie freigegeben hat.
+- Die Spec in `specs/001-android-phone-functions/spec.md` ist freigegeben und gilt. Weicht eine Änderung davon ab, zuerst die Spec anpassen. Reihenfolge der Arbeit: Abschnitt 13.
 - Das Repo ist öffentlich. Keine privaten Angaben in Code, Doku, Commits oder Pull Requests: keine Konten, Termine, Adressen, Netzwerkdaten oder Secrets.
 - Code, Bezeichner und Commits auf Englisch, Doku und App-Texte auf Deutsch. Die Spec bleibt auf Englisch.
 - Farben, Schriften, Maße und Kurven stehen in Abschnitt 12 der Spec und im Code in `ui/Design.kt`. Kein Material-Design, keine Karten, keine Icons.
