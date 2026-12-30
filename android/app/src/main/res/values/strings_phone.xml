@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="field_claude">Claude</string>
+
+    <string name="link_off">Die Handysteuerung ist aus.</string>
+    <string name="link_connecting">Verbindet sich.</string>
+    <string name="link_connected">Verbunden. Freigegebene KI-Programme können das Handy steuern.</string>
+    <string name="link_sleeping">Getrennt, bis der Bildschirm wieder angeht.</string>
+    <string name="link_failed">%1$s. Die App versucht es weiter.</string>
+    <string name="link_hint">Die Verbindung steht, solange der Bildschirm an ist oder das Handy lädt. Zwei Minuten nach dem Ausschalten trennt sie sich.</string>
+    <string name="link_start">Einschalten</string>
+    <string name="link_stop">Ausschalten</string>
+
+    <string name="relay">Vermittlung</string>
+    <string name="relay_hint">Adresse deines Cloudflare Workers. Er reicht Anfragen nur durch und speichert nichts.</string>
+    <string name="relay_example">assistant-relay.name.workers.dev</string>
+    <string name="relay_wrong">Das ist keine Adresse.</string>
+    <string name="connector">Adresse für Claude</string>
+    <string name="connector_hint">In Claude als eigenen Connector eintragen. Wer sich darüber anmeldet, braucht dein Ja auf diesem Handy.</string>
+    <string name="copy">Kopieren</string>
+
+    <string name="sign_in_title">%1$s möchte dein Handy steuern: %2$s</string>
+    <string name="sign_in_text">Erlaube es nur, wenn du dich gerade anmeldest und der Browser dieselbe Zahl zeigt. Danach geht es zurück zu %1$s.</string>
+    <string name="confirm_title">%1$s: %2$s?</string>
+    <string name="refuse">Ablehnen</string>
+    <string name="channel_questions">Freigaben</string>
+
+    <string name="clients">Freigegeben</string>
+    <string name="clients_none">Noch kein KI-Programm.</string>
+    <string name="client">%1$s über %2$s, seit %3$s</string>
+    <string name="remove">Entfernen</string>
+
+    <string name="mode_off">Aus</string>
+    <string name="mode_ask">Fragen</string>
+    <string name="mode_allow">Erlauben</string>
+
+    <string name="calls">Aufrufe</string>
+    <string name="calls_none">Noch keine. Die Liste bleibt 30 Tage auf dem Handy.</string>
+</resources>

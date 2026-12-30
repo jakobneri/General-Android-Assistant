@@ -1,0 +1,71 @@
+package com.n3ri.assistant.tools
+
+import android.content.Context
+import com.n3ri.assistant.R
+import com.n3ri.assistant.link.Answer
+import com.n3ri.assistant.link.CallEntry
+import com.n3ri.assistant.link.CallLog
+import com.n3ri.assistant.link.Grant
+import com.n3ri.assistant.link.LinkSettings
+import com.n3ri.assistant.link.Question
+import com.n3ri.assistant.link.Questions
+import com.n3ri.assistant.link.Secrets
+import com.n3ri.assistant.link.ToolBox
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import org.json.JSONArray
+import org.json.JSONObject
+
+val TOOLS: List<Tool> = listOf(alarmCreate, alarmNext, timerStart, flashlightSet)
+
+/** Checks the mode of a tool, asks the owner if necessary, runs the tool and writes the log. */
+class PhoneTools(
+    private val context: Context,
+    private val settings: LinkSettings,
+    private val log: CallLog,
+) : ToolBox {
+    override fun list() = JSONArray(TOOLS.filter { settings.mode(it) != Mode.OFF }.map(Tool::toJson))
+
+    override fun call(client: Grant, name: String, arguments: JSONObject): Answer {
+        val answer = try {
+            Answer(run(client, name, arguments))
+        } catch (problem: ToolProblem) {
+            Answer(problem.message.orEmpty(), failed = true)
+        } catch (error: Exception) {
+            Answer("Unerwarteter Fehler: ${error.javaClass.simpleName}", failed = true)
+        }
+        log.add(CallEntry(System.currentTimeMillis(), client.name, name.take(60), answer.text, answer.failed))
+        return answer
+    }
+
+    private fun run(client: Grant, name: String, arguments: JSONObject): String {
+        val tool = TOOLS.find { it.name == name } ?: throw ToolProblem("Diese Funktion gibt es nicht.")
+        when (settings.mode(tool)) {
+            Mode.OFF -> throw ToolProblem("„${tool.title}“ ist in der App ausgeschaltet.")
+            Mode.ASK -> confirm(client, tool, arguments)
+            Mode.ALLOW -> Unit
+        }
+        return tool.run(context, arguments)
+    }
+
+    private fun confirm(client: Grant, tool: Tool, arguments: JSONObject) {
+        val answer = CompletableFuture<Boolean>()
+        val details = arguments.keys().asSequence().joinToString("\n") { "$it: ${arguments.get(it)}" }
+        val question = Question(
+            Secrets.random(8), context.getString(R.string.confirm_title, client.name, tool.title), details, answer::complete,
+        )
+        Questions.ask(context, question, CONFIRM_MS)
+        val yes = try {
+            answer.get(CONFIRM_MS, TimeUnit.MILLISECONDS)
+        } catch (_: TimeoutException) {
+            throw ToolProblem("Auf dem Handy hat niemand bestätigt. Es ist nichts passiert.")
+        }
+        if (!yes) throw ToolProblem("Auf dem Handy abgelehnt. Es ist nichts passiert.")
+    }
+
+    private companion object {
+        /** Shorter than the time that the relay waits for an answer. */
+        const val CONFIRM_MS = 40_000L
+    }
+}

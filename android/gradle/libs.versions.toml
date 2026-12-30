@@ -6,6 +6,8 @@ activityCompose = "1.13.1"
 junit = "4.13.2"
 sherpaOnnx = "2.0.4"
 coreKtx = "1.20.0"
+okhttp = "5.5.1"
+json = "20261213"
 
 [libraries]
 kotlin-gradle-plugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
@@ -14,6 +16,8 @@ compose-foundation = { group = "androidx.compose.foundation", name = "foundation
 activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 sherpa-onnx = { group = "com.k2fsa.sherpa.onnx", name = "sherpa-onnx-static-link-onnxruntime", version.ref = "sherpaOnnx" }
+okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
+json = { group = "org.json", name = "json", version.ref = "json" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]
