@@ -1,12 +1,12 @@
 # Android phone functions for AI clients
 
-> Draft, not approved. Do not build functions from this spec yet.
+> Approved by the Owner on 2026-12-30.
 
 | Field | Value |
 | --- | --- |
 | Spec ID | 001-android-phone-functions |
-| Version | 0.7 |
-| Status | Draft |
+| Version | 0.12 |
+| Status | Approved by the Owner on 2026-12-30 |
 | Owner | Repository owner |
 
 ## 1 Purpose
@@ -45,6 +45,7 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - A release in the Play Store. The Owner decided this on 2026-12-30.
 - New Hue Automations. The Owner makes them in the Hue app.
 - A sign-in to the account of the task app. The Owner decided this on 2026-12-30.
+- A required helper app. The Owner decided this on 2026-12-30. This includes Shizuku.
 
 ## 3 Actors
 
@@ -147,6 +148,15 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - REQ-040: The App must offer each Tool as an action.
 - REQ-041: The App must offer the start of the Head Unit Server as an action.
 - REQ-042: If an action fails, the App must show a notification with the reason.
+- REQ-069: Withdrawn on 2026-12-30. The Owner rejected the early start of the Head Unit Server because of the battery use.
+- REQ-070: Withdrawn on 2026-12-30. Shizuku is not part of the App.
+- REQ-071: Withdrawn on 2026-12-30. Shizuku is not part of the App.
+- REQ-072: The App must offer the stop of the Head Unit Server as an action.
+- REQ-073: The Automation for the car must start the Head Unit Server when the Bluetooth of the car connects.
+- REQ-074: If the phone is locked at the start, the App must show a notification. When the Owner taps the notification and unlocks the phone, the App must start the Head Unit Server.
+- REQ-075: The Automation for the car must stop the Head Unit Server when the Bluetooth of the car stays disconnected for 60 seconds.
+- REQ-076: If the phone is locked at the stop, the App must stop the Head Unit Server immediately after the next unlock.
+- REQ-077: If the Bluetooth of the car connects again before the stop, the App must cancel the stop.
 
 ### Widget
 
@@ -277,9 +287,18 @@ Criteria for music, navigation, notifications and notes:
 | AC-072 | REQ-067 | The App read the list at 18:00 on the day before | The Morning Briefing plays | It contains the tasks and tells the time of the last update |
 | AC-073 | REQ-068 | The Owner did not allow access to App Tasks | The Assistant asks for them | The App refuses and gives the reason |
 
+| ID | Requirement | Given | When | Then |
+| --- | --- | --- | --- | --- |
+| AC-077 | REQ-072 | The phone is unlocked and the Head Unit Server runs | An Automation with the stop action starts | The Head Unit Server is off |
+| AC-078 | REQ-073 | The phone is unlocked and the Head Unit Server is off | The Bluetooth of the car connects | The Head Unit Server runs |
+| AC-079 | REQ-074 | The phone is locked and the Head Unit Server is off | The Bluetooth of the car connects, then the Owner taps the notification and unlocks the phone | The Head Unit Server runs |
+| AC-080 | REQ-075 | The phone is unlocked and the Head Unit Server runs | The Bluetooth of the car stays disconnected for 60 seconds | The Head Unit Server is off |
+| AC-081 | REQ-076 | The phone is locked, the Head Unit Server runs and the Bluetooth of the car is disconnected for more than 60 seconds | The Owner unlocks the phone | The Head Unit Server is off |
+| AC-082 | REQ-077 | The Head Unit Server runs | The Bluetooth of the car disconnects and connects again after 30 seconds | The Head Unit Server continues to run |
+
 ## 7 Non-functional requirements
 
-All values are proposals (ASSUMPTION-006).
+All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NFR-002 on 2026-12-30.
 
 - NFR-001: The Assistant must start to listen within 2 seconds after the Wake Phrase, in 95 % of attempts.
 - NFR-002: The Wake Phrase detection must use a maximum of 10 % of the battery capacity in 24 hours.
@@ -291,6 +310,8 @@ All values are proposals (ASSUMPTION-006).
 - NFR-008: Each touch target must be 48 × 48 dp or larger.
 - NFR-009: A maximum of 1 % of the frames must be late when a color field opens or moves.
 - NFR-010: If the phone reduces motion, all animations must have a duration of 0 ms.
+- NFR-011: The target for the Wake Phrase detection is 5 % of the battery capacity in 24 hours or less. NFR-002 is the upper limit.
+- NFR-012: If a test on the phone shows more than 10 %, the App must listen only when the phone charges or the screen is on.
 
 ## 8 Boundaries
 
@@ -316,17 +337,21 @@ All values are proposals (ASSUMPTION-006).
 - OPEN-005: Calls and WhatsApp messages need a Confirmation. Alarms, timers and lamps do not. Answer of the Owner on 2026-12-30.
 - OPEN-007: The Owner can add a connector in the Claude plan. Answer of the Owner on 2026-12-30.
 - OPEN-014: Android probably does not block the access to the task app. Answer of the Owner on 2026-12-30.
+- OPEN-008: A rule editor is sufficient. It is part of the first version, also for the Head Unit Server. Answer of the Owner on 2026-12-30.
+- OPEN-016: Shizuku is not part of the App. Answer of the Owner on 2026-12-30. This answer replaces an earlier answer of the same day.
+- OPEN-009: The App cannot start the Head Unit Server on a locked phone. Two similar projects report this; it is not tested on the phone of the Owner. The Owner accepts a short unlock in the car. Answer of the Owner on 2026-12-30.
+- OPEN-017: The early start of the Head Unit Server is rejected. Answer of the Owner on 2026-12-30.
 
 ### Open
 
 - OPEN-004: [NEEDS CLARIFICATION: Can the Wake Phrase start the Claude app on a locked phone?] Reason it matters: the Owner wants to use voice without an unlock.
 - OPEN-006: [NEEDS CLARIFICATION: Can Claude use an own connector in voice mode on the phone?] Reason it matters: without this, voice control does not work. A first test on a locked phone was positive, but independent proof is missing.
-- OPEN-008: [NEEDS CLARIFICATION: Is a rule editor sufficient, or does the Owner want to write scripts?] Reason it matters: scripts make the App much larger.
-- OPEN-009: [NEEDS CLARIFICATION: Can the App start the Head Unit Server on a locked phone?] Reason it matters: the phone is usually locked when the Owner gets into the car.
-- OPEN-010: [NEEDS CLARIFICATION: Does Google Clock on the phone offer app functions for alarms and timers?] Reason it matters: without them, REQ-002 to REQ-005, REQ-008 and REQ-009 need screen control and probably an unlocked phone.
+- OPEN-010: [NEEDS CLARIFICATION: Does Google Clock on the phone offer app functions for alarms and timers?] Reason it matters: without them, REQ-002 to REQ-005, REQ-008 and REQ-009 need screen control and probably an unlocked phone. The first version uses screen control, because app functions need shell rights.
 - OPEN-011: [NEEDS CLARIFICATION: Can a different app start a named title in YouTube Music?] Reason it matters: REQ-045 depends on it.
 - OPEN-012: [NEEDS CLARIFICATION: Can a scheduled task of the Assistant use the connector of the App without a question to the Owner?] Reason it matters: REQ-062 depends on it.
 - OPEN-013: [NEEDS CLARIFICATION: Can the App detect that the Owner dismissed an alarm in Google Clock?] Reason it matters: REQ-059 depends on it.
+- OPEN-015: [NEEDS CLARIFICATION: Can the App use the quick settings for Wi-Fi and Bluetooth on a locked phone?] Reason it matters: if not, REQ-033 and REQ-034 need an unlocked phone.
+- OPEN-018: [NEEDS CLARIFICATION: Can the App stop the Head Unit Server on a locked phone, for example through the notification of Android Auto?] Reason it matters: if not, the server uses power until the next unlock (REQ-076).
 
 ### Assumptions
 
@@ -336,17 +361,19 @@ All values are proposals (ASSUMPTION-006).
 - ASSUMPTION-004: The App is a personal APK. A later release on GitHub is possible. Status: confirmed by the Owner on 2026-12-30
 - ASSUMPTION-005: The Wake Phrase is “Hey Claude”. Status: unconfirmed
 - ASSUMPTION-006: The values in section 7 are correct for the Owner. Status: unconfirmed
-- ASSUMPTION-007: Delegated Calls come in a later version. Status: unconfirmed
+- ASSUMPTION-007: Delegated Calls come in a later version. Status: confirmed by the Owner on 2026-12-30
 - ASSUMPTION-008: SMS and Discord messages need a Confirmation, the same as WhatsApp messages. Status: unconfirmed
 - ASSUMPTION-009: The flashlight, Wi-Fi and Bluetooth do not need a Confirmation, except for the warning in REQ-035. Status: unconfirmed
 - ASSUMPTION-010: The Head Unit Server serves the app Open Headunit in Self-Mode. Status: unconfirmed
 - ASSUMPTION-011: Claude reads notifications only when the Owner asks. Status: unconfirmed
 - ASSUMPTION-012: Music and navigation do not need a Confirmation. Status: unconfirmed
-- ASSUMPTION-013: The App has five color fields: clock, contacts, light, travel and automations. Status: unconfirmed
+- ASSUMPTION-013: The App has five color fields: clock, contacts, light, travel and automations. Status: accepted by the Owner on 2026-12-30 together with other points
 - ASSUMPTION-014: List, on and off are sufficient for Hue Automations in the first version. Status: unconfirmed
 - ASSUMPTION-015: A day without a calendar entry for its type gets a default type. Status: unconfirmed
 - ASSUMPTION-016: Tasks for the Morning Briefing come from Blossom. Status: unconfirmed
 - ASSUMPTION-017: The Owner may let the App read App Tasks. Status: unconfirmed
+- ASSUMPTION-018: The target of 5 % in NFR-011 and the rule in NFR-012 are correct for the Owner. The Owner wants much less than 10 %, but did not give a number. Status: unconfirmed
+- ASSUMPTION-019: A wait time of 60 seconds before the stop (REQ-075) prevents a stop during a drive when Bluetooth disconnects for a short time. Status: unconfirmed
 
 ## 11 Iteration log
 
@@ -359,6 +386,11 @@ All values are proposals (ASSUMPTION-006).
 | 5 | Music, navigation, notifications and Blossom added after confirmation by the Owner | 7 |
 | 6 | Design Language of Blossom, Widget, Hue Automations, Morning Briefing and optional App Tasks added | 10 |
 | 7 | OPEN-007 and OPEN-014 answered; first report about Blossom in voice mode added | 8 |
+| 8 | Shizuku removed; Wi-Fi, Bluetooth, Google Clock and Head Unit Server use screen control | 9 |
+| 9 | Battery limit of 10 % accepted, target of 5 % added | 9 |
+| 10 | Shizuku checked: it cannot start the Head Unit Server; early start added as a proposal | 11 |
+| 11 | All questions to the Owner answered; Shizuku optional; sequence of work proposed. The open markers are tests on the phone. | 9 |
+| 12 | Head Unit Server runs only with the Bluetooth of the car; early start and Shizuku withdrawn; stop action added. The Owner approved the spec. The open markers are tests on the phone. | 8 |
 
 ## 12 Design values
 
@@ -379,4 +411,15 @@ The Design Language uses color fields that fill the screen and meet in one point
 | Release of the point | 420 ms, same curve |
 | Text fade-in | 160 ms, when the fields are almost in position |
 
-Proposed fields: clock, contacts, light, travel and automations. The point opens search, log, approvals and settings.
+Fields: clock, contacts, light, travel and automations. The point opens search, log, approvals and settings.
+
+## 13 Proposed sequence of work
+
+1. Test version for the risks: Wake Phrase on a locked phone, battery use in 24 hours, start and stop of the Head Unit Server, an own connector in voice mode. Also test the quick settings on a locked phone and the detection of a dismissed alarm.
+2. Base: connection to the AI Client, approvals, log and the screen with the five color fields.
+3. Rule editor with the Bluetooth of the car and the Head Unit Server.
+4. Core functions: alarms and timers, Hue, calls, WhatsApp, flashlight, Wi-Fi and Bluetooth.
+5. Daily use: Widget, music, navigation, notifications and Morning Briefing.
+6. Optional functions: task app, SMS, Discord and the times of Hue Automations.
+
+If a test in step 1 fails, change the spec first.
