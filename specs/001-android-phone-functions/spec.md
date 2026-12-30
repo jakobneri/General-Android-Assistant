@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | Spec ID | 001-android-phone-functions |
-| Version | 0.12 |
+| Version | 0.14 |
 | Status | Approved by the Owner on 2026-12-30 |
 | Owner | Repository owner |
 
@@ -63,6 +63,7 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 | Assistant | The Claude app, which listens to the Owner and answers |
 | AI Client | A program that uses Tools through MCP |
 | MCP | Model Context Protocol, the interface between an AI Client and Tools |
+| Relay | A small internet service that connects AI Clients to the App |
 | Tool | One phone function that the App gives to an AI Client |
 | Wake Phrase | The spoken words that start the Assistant |
 | Confirmation | A clear yes from the Owner before the App does an action |
@@ -104,6 +105,8 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - REQ-014: When the Owner says the Wake Phrase, the App must start the Assistant.
 - REQ-015: The App must let the Owner set the Wake Phrase detection to on or off.
 - REQ-016: The App must process audio for the Wake Phrase only on the phone.
+- REQ-078: If Extended Unlock keeps the phone unlocked and the lock screen shows, the App must close the lock screen without a PIN before it starts the Assistant.
+- REQ-079: The App must not bypass the lock of a locked phone.
 
 ### Philips Hue
 
@@ -195,6 +198,10 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - REQ-028: The App must let the Owner set each Tool to off, ask or allow.
 - REQ-029: The App must keep a log of each Tool call with time, AI Client, Tool and result.
 - REQ-030: If a Tool call fails, the App must return the reason to the AI Client.
+- REQ-080: The App must be reachable for AI Clients through the Relay.
+- REQ-081: The Relay must only transfer data. It must not store the content of Tool calls or results.
+- REQ-082: The App must keep the connection to the Relay only while the screen is on or the phone charges.
+- REQ-083: If the phone is not connected to the Relay, the AI Client must get this as the reason.
 
 ## 6 Acceptance criteria
 
@@ -215,7 +222,9 @@ Each criterion tests the requirement in the same row.
 | AC-013 | REQ-012 | Two contacts “Max” exist | The Owner says “Call Max” | The App asks which contact to call |
 | AC-014 | REQ-013 | No contact “Tom” exists | The Owner says “Call Tom” | The App reports that it found no contact |
 | AC-015 | REQ-014 | The detection is on and the phone is unlocked | The Owner says the Wake Phrase | The Assistant listens |
-| AC-034 | REQ-014 | The detection is on and the phone is locked | The Owner says the Wake Phrase | The Assistant listens, if the Claude app permits this (OPEN-004) |
+| AC-034 | REQ-014 | The detection is on and the phone is locked | The Owner says the Wake Phrase | The Claude app starts and asks for an unlock |
+| AC-083 | REQ-078 | The detection is on, Extended Unlock keeps the phone unlocked and the lock screen shows | The Owner says the Wake Phrase | The Assistant listens and the Owner did not enter a PIN |
+| AC-084 | REQ-079 | The detection is on and the phone is locked | The Owner says the Wake Phrase | The phone stays locked until the Owner unlocks it |
 | AC-016 | REQ-015 | The detection is off | The Owner says the Wake Phrase | The Assistant does not start |
 | AC-017 | REQ-016 | The phone is offline | The Owner says the Wake Phrase | The App detects the Wake Phrase |
 | AC-018 | REQ-017 | A room is off | The Owner sets the room to on | All lamps in the room are on |
@@ -234,6 +243,10 @@ Each criterion tests the requirement in the same row.
 | AC-030 | REQ-028 | A Tool is set to ask | An AI Client calls the Tool | The phone shows a request for Confirmation |
 | AC-031 | REQ-029 | An AI Client called a Tool | The Owner opens the log | The log shows this call |
 | AC-032 | REQ-030 | The Hue Bridge is off | An AI Client controls a lamp | The AI Client gets the reason “Hue Bridge not reachable” |
+| AC-085 | REQ-080 | The phone uses mobile data and the screen is on | An approved AI Client calls a Tool | The AI Client gets the result |
+| AC-086 | REQ-081 | An AI Client called a Tool | A reviewer examines the storage and the logs of the Relay | They do not contain the content of the call or the result |
+| AC-087 | REQ-082 | The phone does not charge and is connected to the Relay | The Owner sets the screen to off, then to on | The connection stops, then starts again |
+| AC-088 | REQ-083 | The phone does not charge and the screen is off | An AI Client calls a Tool | The AI Client gets the reason that the phone is not connected |
 
 Criteria for phone settings and Automations:
 
@@ -279,7 +292,7 @@ Criteria for music, navigation, notifications and notes:
 | AC-064 | REQ-059 | The first alarm of the day rings | The Owner dismisses it | The App reads the Morning Briefing aloud |
 | AC-065 | REQ-060 | The calendar has one appointment and WhatsApp has one new message | The Morning Briefing plays | It contains the weather, the appointment and the message |
 | AC-066 | REQ-061 | The calendar has an entry that sets the type of today | The Morning Briefing plays | It names this type |
-| AC-067 | REQ-062 | A scheduled task of the Assistant is active | The task sends the text before the alarm | The App keeps the text until the alarm |
+| AC-067 | REQ-062 | A scheduled task of the Assistant is active and the phone charges | The task sends the text before the alarm | The App keeps the text until the alarm |
 | AC-068 | REQ-063 | No text arrived for today | The Owner dismisses the first alarm | The App reports the missing text and reads the new WhatsApp messages |
 | AC-069 | REQ-064 | The Morning Briefing plays | The Owner stops it | The App is silent |
 | AC-070 | REQ-065 | Blossom has one task for today | The Morning Briefing plays | It contains the task |
@@ -312,6 +325,7 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 - NFR-010: If the phone reduces motion, all animations must have a duration of 0 ms.
 - NFR-011: The target for the Wake Phrase detection is 5 % of the battery capacity in 24 hours or less. NFR-002 is the upper limit.
 - NFR-012: If a test on the phone shows more than 10 %, the App must listen only when the phone charges or the screen is on.
+- NFR-013: The Relay must operate in a plan without cost.
 
 ## 8 Boundaries
 
@@ -337,6 +351,7 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 - OPEN-005: Calls and WhatsApp messages need a Confirmation. Alarms, timers and lamps do not. Answer of the Owner on 2026-12-30.
 - OPEN-007: The Owner can add a connector in the Claude plan. Answer of the Owner on 2026-12-30.
 - OPEN-014: Android probably does not block the access to the task app. Answer of the Owner on 2026-12-30.
+- OPEN-010: The App does not use app functions of Google Clock. Android gives the necessary permission only to authorized system assistants. REQ-002 to REQ-005, REQ-008 and REQ-009 need screen control and probably an unlocked phone. Source: the Android documentation, 2026-12-30.
 - OPEN-008: A rule editor is sufficient. It is part of the first version, also for the Head Unit Server. Answer of the Owner on 2026-12-30.
 - OPEN-016: Shizuku is not part of the App. Answer of the Owner on 2026-12-30. This answer replaces an earlier answer of the same day.
 - OPEN-009: The App cannot start the Head Unit Server on a locked phone. Two similar projects report this; it is not tested on the phone of the Owner. The Owner accepts a short unlock in the car. Answer of the Owner on 2026-12-30.
@@ -344,9 +359,8 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 
 ### Open
 
-- OPEN-004: [NEEDS CLARIFICATION: Can the Wake Phrase start the Claude app on a locked phone?] Reason it matters: the Owner wants to use voice without an unlock.
+- OPEN-004: [NEEDS CLARIFICATION: Can the App start the Assistant without a PIN when Extended Unlock keeps the phone unlocked?] Reason it matters: REQ-078 depends on it. First test results: On the unlocked phone, the Wake Phrase starts the Assistant. On the lock screen, the Claude app asks for an unlock.
 - OPEN-006: [NEEDS CLARIFICATION: Can Claude use an own connector in voice mode on the phone?] Reason it matters: without this, voice control does not work. A first test on a locked phone was positive, but independent proof is missing.
-- OPEN-010: [NEEDS CLARIFICATION: Does Google Clock on the phone offer app functions for alarms and timers?] Reason it matters: without them, REQ-002 to REQ-005, REQ-008 and REQ-009 need screen control and probably an unlocked phone. The first version uses screen control, because app functions need shell rights.
 - OPEN-011: [NEEDS CLARIFICATION: Can a different app start a named title in YouTube Music?] Reason it matters: REQ-045 depends on it.
 - OPEN-012: [NEEDS CLARIFICATION: Can a scheduled task of the Assistant use the connector of the App without a question to the Owner?] Reason it matters: REQ-062 depends on it.
 - OPEN-013: [NEEDS CLARIFICATION: Can the App detect that the Owner dismissed an alarm in Google Clock?] Reason it matters: REQ-059 depends on it.
@@ -374,6 +388,7 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 - ASSUMPTION-017: The Owner may let the App read App Tasks. Status: unconfirmed
 - ASSUMPTION-018: The target of 5 % in NFR-011 and the rule in NFR-012 are correct for the Owner. The Owner wants much less than 10 %, but did not give a number. Status: unconfirmed
 - ASSUMPTION-019: A wait time of 60 seconds before the stop (REQ-075) prevents a stop during a drive when Bluetooth disconnects for a short time. Status: unconfirmed
+- ASSUMPTION-020: The rule in REQ-082 saves battery and is sufficient for the Owner. The text of the Morning Briefing arrives at night only if the phone charges. Status: unconfirmed
 
 ## 11 Iteration log
 
@@ -391,6 +406,8 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 | 10 | Shizuku checked: it cannot start the Head Unit Server; early start added as a proposal | 11 |
 | 11 | All questions to the Owner answered; Shizuku optional; sequence of work proposed. The open markers are tests on the phone. | 9 |
 | 12 | Head Unit Server runs only with the Bluetooth of the car; early start and Shizuku withdrawn; stop action added. The Owner approved the spec. The open markers are tests on the phone. | 8 |
+| 13 | After the approval: test results for the Wake Phrase added; AC-034 changed; REQ-078 and REQ-079 added. The Owner approved the test of REQ-078 on 2026-12-30. | 8 |
+| 14 | After the approval: Relay added (REQ-080 to REQ-083, NFR-013) after the Owner accepted a Cloudflare Worker without cost; OPEN-010 answered from the Android documentation | 7 |
 
 ## 12 Design values
 
