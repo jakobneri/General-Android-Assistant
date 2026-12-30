@@ -2,11 +2,20 @@
 
 Android-App, die Handyfunktionen per MCP an Claude und andere KI-Modelle gibt.
 
-Stand: Vorbereitung. Es gibt noch keine Funktionen.
+Stand: Testversion 0.1.0. Sie prüft das Aktivierungswort und den Headunit-Server von Android Auto, bevor die übrigen Funktionen entstehen.
 
 - Spec (Entwurf, nicht freigegeben): [specs/001-android-phone-functions/spec.md](specs/001-android-phone-functions/spec.md)
 - App: `android/`, Kotlin und Jetpack Compose, ein Modul `app`
 - Regeln für die Arbeit mit Claude: [CLAUDE.md](CLAUDE.md)
+
+## Testversion
+
+- **Hey Claude** (`wake/`): Ein Vordergrunddienst hört über das Mikrofon mit. Das Sprachmodell läuft nur, wenn es lauter ist als der Hintergrund. Nach der Erkennung gibt die App das Mikrofon frei und ruft mit `Activity.showAssist` den Standard-Assistenten auf. Der Ersatzweg öffnet die Claude-App und tippt den Sprachmodus an. Die App hat keine Internet-Berechtigung.
+- **Auto** (`car/`): Verbindet sich das gewählte Bluetooth-Gerät, startet die Bedienungshilfe den Headunit-Server über das Entwicklermenü von Android Auto. 60 Sekunden nach dem Trennen stoppt sie ihn. Beides braucht ein entsperrtes Handy.
+- **Akku** (`battery/`): Lauschen und Pause wechseln sich alle 30 Minuten ab. Der Unterschied im Verbrauch ergibt den Anteil am Tag.
+- **Protokoll**: bleibt auf dem Handy, bis man es teilt.
+
+Die Erkennung nutzt [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) und das Modell `sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01` (beide Apache 2.0). Das Modell liegt in `assets/wake/`. Die Schreibweisen in `keywords.txt` sind mit dem `bpe.model` des Modells zerlegt.
 
 ## Bauen
 

@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="field_clock">#FFF7BCCB</color>
+    <color name="field_wake">#FFB79FFF</color>
     <color name="point">#FF0A0A0A</color>
 
     <style name="Theme.Assistant" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/field_clock</item>
+        <item name="android:windowBackground">@color/field_wake</item>
+    </style>
+
+    <style name="Theme.Assistant.Invisible" parent="android:Theme.Translucent.NoTitleBar">
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
     </style>
 </resources>

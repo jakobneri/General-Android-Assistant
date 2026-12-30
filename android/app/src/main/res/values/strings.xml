@@ -1,5 +1,80 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Assistant</string>
-    <string name="empty_state">Grundgerüst. Noch keine Funktionen.</string>
+
+    <string name="field_wake">Hey Claude</string>
+    <string name="field_car">Auto</string>
+    <string name="field_battery">Akku</string>
+    <string name="field_log">Protokoll</string>
+
+    <string name="wake_on">Lauscht auf „Hey Claude“.</string>
+    <string name="wake_off">Lauscht nicht.</string>
+    <string name="start_listening">Lauschen starten</string>
+    <string name="stop_listening">Lauschen beenden</string>
+    <string name="microphone">Mikrofon, Mitteilungen</string>
+    <string name="control">Bedienungshilfe</string>
+    <string name="bluetooth">Bluetooth-Geräte</string>
+    <string name="allowed">erlaubt</string>
+    <string name="missing">fehlt</string>
+    <string name="allow">Erlauben</string>
+    <string name="open_settings">Öffnen</string>
+    <string name="app_info">App-Info</string>
+    <string name="control_hint">Lässt sich die Bedienungshilfe nicht einschalten, tippe in der App-Info oben rechts auf die drei Punkte und dann auf „Eingeschränkte Einstellungen zulassen“.</string>
+    <string name="method">Start von Claude</string>
+    <string name="method_assist">Assistent aufrufen</string>
+    <string name="method_tap">App antippen</string>
+    <string name="method_hint">„Assistent aufrufen“ braucht Claude als Standard-Assistenten. Nur dieser Weg kann ohne Entsperren gehen.</string>
+    <string name="assistant_settings">Standard-Assistent</string>
+    <string name="sensitivity">Empfindlichkeit</string>
+    <string name="strict">Streng</string>
+    <string name="normal">Normal</string>
+    <string name="loose">Locker</string>
+    <string name="test_start">Start in 5 s testen</string>
+    <string name="test_hint">Sperre das Handy sofort nach dem Tippen, dann testest du den Sperrbildschirm.</string>
+
+    <string name="car_none">Noch kein Auto gewählt.</string>
+    <string name="car_rule">Verbindet sich %1$s, startet der Headunit-Server. 60 Sekunden nach dem Trennen geht er wieder aus. Beides braucht ein entsperrtes Handy.</string>
+    <string name="car_connected">Verbunden</string>
+    <string name="car_disconnected">Nicht verbunden</string>
+    <string name="server_on">Server an</string>
+    <string name="server_off">Server aus</string>
+    <string name="server_start">Server starten</string>
+    <string name="server_stop">Server stoppen</string>
+    <string name="server_hint">In Android Auto muss der Entwicklermodus an sein.</string>
+    <string name="open_headunit">Danach Open Headunit starten</string>
+    <string name="choose_car">Auto wählen</string>
+    <string name="choose_car_hint">Gekoppelte Geräte</string>
+    <string name="on">An</string>
+    <string name="off">Aus</string>
+
+    <string name="battery_intro">Für eine Nacht: Die App lauscht 30 Minuten, macht 30 Minuten Pause und vergleicht den Verbrauch. Es zählt nur Zeit mit dunklem Bildschirm und ohne Ladekabel. In den Pausen reagiert sie nicht auf „Hey Claude“.</string>
+    <string name="battery_start">Messung starten, 9 Stunden</string>
+    <string name="battery_stop">Messung beenden</string>
+    <string name="battery_needs_wake">Starte zuerst das Lauschen.</string>
+    <string name="battery_running">Messung läuft bis %1$s.</string>
+    <string name="battery_result">%1$s %% am Tag</string>
+    <string name="battery_result_hint">So viel Akku kostet das Lauschen zusätzlich. Obergrenze: 10 %.</string>
+    <string name="battery_progress">Gemessen: %1$s h Lauschen, %2$s h Pause. Ein Ergebnis gibt es ab je 2 Stunden.</string>
+    <string name="battery_reset">Werte löschen</string>
+
+    <string name="log_empty">Noch keine Einträge.</string>
+    <string name="log_hint">Das Protokoll bleibt auf dem Handy, bis du es teilst. Es kann Text aus den Einstellungen von Android Auto enthalten.</string>
+    <string name="log_share">Teilen</string>
+    <string name="log_clear">Löschen</string>
+    <string name="log_claude_missing">Die Claude-App ist nicht installiert</string>
+    <string name="log_no_control">Die Bedienungshilfe ist aus</string>
+
+    <string name="channel_quiet">Lauschen</string>
+    <string name="channel_urgent">Auto und Hinweise</string>
+    <string name="stop">Beenden</string>
+    <string name="notice_listening">Hey Claude</string>
+    <string name="notice_listening_text">Das Mikrofon lauscht nur auf dem Handy.</string>
+    <string name="notice_car_title">Auto verbunden</string>
+    <string name="notice_car_text">Tippen und entsperren, dann startet der Headunit-Server.</string>
+    <string name="notice_car_problem">Headunit-Server</string>
+    <string name="notice_wake_off">„Hey Claude“ ist aus</string>
+    <string name="notice_wake_off_text">Android schaltet das Mikrofon nach einem Neustart ab. Tippen zum Einschalten.</string>
+
+    <string name="control_name">Assistant: Tippen</string>
+    <string name="control_description">Startet und stoppt den Headunit-Server in Android Auto und tippt in der Claude-App auf den Sprachmodus. Andere Apps liest der Dienst nicht. Er darf außerdem Claude aus dem Hintergrund öffnen.</string>
 </resources>

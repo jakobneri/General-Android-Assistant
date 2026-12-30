@@ -17,8 +17,10 @@ android {
         applicationId = "com.n3ri.assistant"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.0.1"
+        versionCode = 2
+        versionName = "0.1.0"
+        // The keyword model is native code. Current phones need only this ABI.
+        ndk { abiFilters += "arm64-v8a" }
     }
 
     signingConfigs {
@@ -36,7 +38,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
         // Own app ID, so that the test app runs next to the release app.
@@ -59,5 +61,7 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)
     implementation(libs.activity.compose)
+    implementation(libs.core.ktx)
+    implementation(variantOf(libs.sherpa.onnx) { artifactType("aar") })
     testImplementation(libs.junit)
 }
