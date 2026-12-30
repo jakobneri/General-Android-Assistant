@@ -44,12 +44,22 @@ android {
         // Own app ID, so that the test app runs next to the release app.
         debug {
             applicationIdSuffix = ".debug"
+            // Small enough to download on the phone.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    // Compressed native code: 26 MB less to download, unpacked by the installer.
+    packaging {
+        jniLibs { useLegacyPackaging = true }
+        dex { useLegacyPackaging = true }
     }
 
     buildFeatures {
