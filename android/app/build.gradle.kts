@@ -17,8 +17,8 @@ android {
         applicationId = "com.n3ri.assistant"
         minSdk = 33
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.1.3"
+        versionCode = 6
+        versionName = "0.1.4"
         // The keyword model is native code. Current phones need only this ABI.
         ndk { abiFilters += "arm64-v8a" }
     }

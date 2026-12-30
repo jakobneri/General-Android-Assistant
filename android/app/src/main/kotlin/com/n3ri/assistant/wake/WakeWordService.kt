@@ -181,8 +181,14 @@ class WakeWordService : Service() {
 
     private fun onHeard(reason: String) {
         worker = null
-        val locked = getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
-        EventLog.add(this, "$reason, Handy ${if (locked) "gesperrt" else "entsperrt"}")
+        val keyguard = getSystemService(android.app.KeyguardManager::class.java)
+        val locked = keyguard.isKeyguardLocked
+        val state = when {
+            keyguard.isDeviceLocked -> "gesperrt"
+            locked -> "entsperrt, Sperrbildschirm noch zu"
+            else -> "entsperrt"
+        }
+        EventLog.add(this, "$reason, Handy $state")
         restartSegment()
         PhoneControlService.instance?.watchClaude()
         val inUse = !locked && getSystemService(android.os.PowerManager::class.java).isInteractive

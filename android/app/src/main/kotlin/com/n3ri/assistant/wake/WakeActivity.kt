@@ -40,13 +40,34 @@ class WakeActivity : Activity() {
         if (!hasFocus || started) return
         started = true
         when (Store.of(this).startMethod) {
-            StartMethod.ASSIST -> if (PowerButtonAssist.launch(this)) {
-                main.postDelayed(::finish, SESSION_MS)
-            } else {
-                callAssistant(attempt = 1)
-            }
+            StartMethod.ASSIST -> openLockScreenIfTrusted(::startAssistant)
             StartMethod.TAP -> openClaude()
         }
+    }
+
+    /**
+     * Extend Unlock can keep the phone unlocked behind the lock screen. Claude still asks for an
+     * unlock then, so the lock screen goes first. A phone that needs the PIN stays locked.
+     */
+    private fun openLockScreenIfTrusted(next: () -> Unit) {
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        if (!keyguard.isKeyguardLocked || keyguard.isDeviceLocked) return next()
+        keyguard.requestDismissKeyguard(
+            this,
+            object : KeyguardManager.KeyguardDismissCallback() {
+                override fun onDismissSucceeded() = next()
+                override fun onDismissCancelled() = failed()
+                override fun onDismissError() = failed()
+                private fun failed() {
+                    EventLog.add(this@WakeActivity, "Sperrbildschirm ließ sich nicht schließen")
+                    next()
+                }
+            },
+        )
+    }
+
+    private fun startAssistant() {
+        if (PowerButtonAssist.launch(this)) main.postDelayed(::finish, SESSION_MS) else callAssistant(attempt = 1)
     }
 
     /** Android refuses the call until this window is drawn, and the focus can arrive earlier than that. */
