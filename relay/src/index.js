@@ -32,7 +32,7 @@ export class Phone extends DurableObject {
     const body = await request.text();
     if (body.length > MAX_BODY) return new Response("Too large", { status: 413 });
     const socket = this.socket() ?? (await this.arrival());
-    if (!socket) return unreachable("Das Handy ist nicht verbunden. Mach den Bildschirm an und öffne die App „Assistant“.");
+    if (!socket) return unreachable(body, "Das Handy ist nicht verbunden. Mach den Bildschirm an und öffne die App „Assistant“.");
 
     const key = crypto.randomUUID();
     let timer;
@@ -44,10 +44,10 @@ export class Phone extends DurableObject {
       const headers = Object.fromEntries(PASSED.map((name) => [name, request.headers.get(name)]).filter(([, value]) => value));
       socket.send(JSON.stringify({ id: key, method: request.method, path: pathname, query: search.slice(1), headers, body }));
       const reply = await answer;
-      if (!reply) return unreachable("Das Handy hat nicht rechtzeitig geantwortet.");
+      if (!reply) return unreachable(body, "Das Handy hat nicht rechtzeitig geantwortet. Ob die Aktion ausgeführt wurde, ist unklar.");
       return new Response(reply.body || null, { status: reply.status, headers: reply.headers });
     } catch {
-      return unreachable("Die Verbindung zum Handy ist abgebrochen.");
+      return unreachable(body, "Die Verbindung zum Handy ist abgebrochen.");
     } finally {
       clearTimeout(timer);
       this.answers.delete(key);
@@ -95,6 +95,24 @@ export class Phone extends DurableObject {
   }
 }
 
-/** A browser on the sign-in page tries again by itself. */
-const unreachable = (text) =>
-  new Response(text, { status: 503, headers: { "content-type": "text/plain; charset=utf-8", "retry-after": "5", refresh: "3" } });
+/** The phone cannot tell an AI client that it is away, so the relay does. All others get plain text. */
+function unreachable(body, text) {
+  const call = parse(body);
+  if (call?.jsonrpc === "2.0" && call.id !== undefined) {
+    const reason =
+      call.method === "tools/call"
+        ? { result: { content: [{ type: "text", text }], isError: true } }
+        : { error: { code: -32000, message: text } };
+    return Response.json({ jsonrpc: "2.0", id: call.id, ...reason });
+  }
+  // A browser on the sign-in page tries again by itself.
+  return new Response(text, { status: 503, headers: { "content-type": "text/plain; charset=utf-8", "retry-after": "5", refresh: "3" } });
+}
+
+function parse(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}

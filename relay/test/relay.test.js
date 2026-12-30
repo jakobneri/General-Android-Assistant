@@ -84,6 +84,16 @@ test("without a phone the answer gives the reason", async () => {
   const response = await relay.fetch(`${BASE}/mcp`);
   assert.equal(response.status, 503);
   assert.match(await response.text(), /nicht verbunden/);
+  const rpc = async (method) => {
+    const answer = await relay.fetch(`${BASE}/mcp`, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 5, method }) });
+    assert.equal(answer.status, 200);
+    return answer.json();
+  };
+  const [call, start] = await Promise.all([rpc("tools/call"), rpc("initialize")]);
+  assert.equal(call.id, 5);
+  assert.equal(call.result.isError, true);
+  assert.match(call.result.content[0].text, /nicht verbunden/);
+  assert.match(start.error.message, /nicht verbunden/);
 });
 
 test("a body that is too large does not reach the phone", async () => {
