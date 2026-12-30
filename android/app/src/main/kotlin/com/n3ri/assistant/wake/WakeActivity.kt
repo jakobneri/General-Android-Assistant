@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import android.view.View
@@ -49,7 +50,7 @@ class WakeActivity : Activity() {
 
     /** Android refuses the call until this window is drawn, and the focus can arrive earlier than that. */
     private fun callAssistant(attempt: Int) {
-        if (showAssist(Bundle())) {
+        if (showAssist(powerButtonArgs())) {
             EventLog.add(this, "Assistent angenommen beim $attempt. Versuch")
             main.postDelayed(::finish, SESSION_MS)
         } else if (attempt < MAX_ATTEMPTS) {
@@ -60,6 +61,12 @@ class WakeActivity : Activity() {
             Toast.makeText(this, R.string.assist_refused, Toast.LENGTH_LONG).show()
             openClaude()
         }
+    }
+
+    /** The values that Android itself sends for the long press on the power button. They are not public API. */
+    private fun powerButtonArgs() = Bundle().apply {
+        putInt("invocation_type", POWER_BUTTON_LONG_PRESS)
+        putLong("invocation_time_ms", SystemClock.elapsedRealtime())
     }
 
     /** The system gesture works only on an unlocked phone and needs the accessibility service. */
@@ -107,6 +114,7 @@ class WakeActivity : Activity() {
         private const val SESSION_MS = 1_500L
         private const val RETRY_MS = 100L
         private const val MAX_ATTEMPTS = 25
+        private const val POWER_BUTTON_LONG_PRESS = 6
 
         fun intent(context: Context): Intent = Intent(context, WakeActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)

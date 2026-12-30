@@ -48,7 +48,10 @@ class Field(val name: String, val color: Color, val content: @Composable ColumnS
 
 val LocalInk = compositionLocalOf { Color.Black }
 
-/** Color fields fill the screen. A tap on a name opens its field and makes the others small. */
+/**
+ * Color fields fill the screen. A tap anywhere on a field opens it and makes the others small.
+ * An open field closes only by its name, so that a tap between its buttons does nothing.
+ */
 @Composable
 fun Fields(fields: List<Field>, open: Int?, onOpen: (Int?) -> Unit) {
     val insets = WindowInsets.safeDrawing.asPaddingValues()
@@ -64,6 +67,8 @@ fun Fields(fields: List<Field>, open: Int?, onOpen: (Int?) -> Unit) {
                 label = "share",
             )
             val isOpen = open == index
+            val toggle = Modifier.clickable(role = Role.Button) { onOpen(if (isOpen) null else index) }
+            val whole = if (isOpen) Modifier else toggle
             if (index == 0) Edge(field.color, insets.calculateTopPadding())
             CompositionLocalProvider(LocalInk provides textOn(field.color)) {
                 Column(
@@ -71,13 +76,14 @@ fun Fields(fields: List<Field>, open: Int?, onOpen: (Int?) -> Unit) {
                         .weight(share)
                         .fillMaxWidth()
                         .clipToBounds()
-                        .background(field.color),
+                        .background(field.color)
+                        .then(whole),
                 ) {
                     BasicText(
                         field.name,
                         Modifier
                             .fillMaxWidth()
-                            .clickable(role = Role.Button) { onOpen(if (isOpen) null else index) }
+                            .then(if (isOpen) toggle else Modifier)
                             .heightIn(min = 48.dp)
                             .padding(horizontal = 18.dp, vertical = 8.dp)
                             .semantics { heading() },
