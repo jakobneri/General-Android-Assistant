@@ -185,6 +185,7 @@ class WakeWordService : Service() {
         restartSegment()
         // The accessibility service gives the app the right to open a screen from the background.
         val source: Context = PhoneControlService.instance ?: this
+        PhoneControlService.instance?.watchClaude()
         source.startActivity(WakeActivity.intent(this))
         handover = Handover().also { main.post(it) }
     }

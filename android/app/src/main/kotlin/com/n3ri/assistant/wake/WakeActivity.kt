@@ -9,6 +9,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
 import android.os.VibratorManager
+import android.view.View
+import android.widget.Toast
 import com.n3ri.assistant.EventLog
 import com.n3ri.assistant.PhoneControlService
 import com.n3ri.assistant.R
@@ -26,6 +28,7 @@ class WakeActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        setContentView(View(this))
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         getSystemService(VibratorManager::class.java).defaultVibrator
@@ -38,13 +41,34 @@ class WakeActivity : Activity() {
         if (!hasFocus || started) return
         started = true
         when (Store.of(this).startMethod) {
-            StartMethod.ASSIST -> {
-                val shown = showAssist(Bundle())
-                EventLog.add(this, "Standard-Assistent aufgerufen: ${if (shown) "angenommen" else "abgelehnt"}")
-                if (shown) main.postDelayed(::finish, SESSION_MS) else openClaude()
-            }
+            StartMethod.ASSIST -> callAssistant(attempt = 1)
             StartMethod.TAP -> openClaude()
+            StartMethod.SWIPE -> if (!swipe()) callAssistant(attempt = 1)
         }
+    }
+
+    /** Android refuses the call until this window is drawn, and the focus can arrive earlier than that. */
+    private fun callAssistant(attempt: Int) {
+        if (showAssist(Bundle())) {
+            EventLog.add(this, "Assistent angenommen beim $attempt. Versuch")
+            main.postDelayed(::finish, SESSION_MS)
+        } else if (attempt < MAX_ATTEMPTS) {
+            main.postDelayed({ callAssistant(attempt + 1) }, RETRY_MS)
+        } else {
+            EventLog.add(this, "Assistent abgelehnt nach $attempt Versuchen")
+            if (swipe()) return
+            Toast.makeText(this, R.string.assist_refused, Toast.LENGTH_LONG).show()
+            openClaude()
+        }
+    }
+
+    /** The system gesture works only on an unlocked phone and needs the accessibility service. */
+    private fun swipe(): Boolean {
+        val control = PhoneControlService.instance ?: return false
+        if (getSystemService(KeyguardManager::class.java).isKeyguardLocked) return false
+        finish()
+        control.swipeForAssistant()
+        return true
     }
 
     override fun onDestroy() {
@@ -81,6 +105,8 @@ class WakeActivity : Activity() {
     companion object {
         private const val TIMEOUT_MS = 30_000L
         private const val SESSION_MS = 1_500L
+        private const val RETRY_MS = 100L
+        private const val MAX_ATTEMPTS = 25
 
         fun intent(context: Context): Intent = Intent(context, WakeActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)

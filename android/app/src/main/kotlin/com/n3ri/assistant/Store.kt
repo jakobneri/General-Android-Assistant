@@ -14,7 +14,7 @@ enum class Sensitivity(val score: Float, val threshold: Float) {
     LOOSE(2.5f, 0.1f),
 }
 
-enum class StartMethod { ASSIST, TAP }
+enum class StartMethod { ASSIST, TAP, SWIPE }
 
 /** Settings and state that must survive a restart. Reads in a composable follow each write. */
 class Store private constructor(context: Context) {

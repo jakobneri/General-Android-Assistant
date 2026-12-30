@@ -82,6 +82,7 @@ private fun WakeField(store: Store, refresh: Int, askMicrophone: () -> Unit) {
         stringResource(R.string.method),
         listOf(
             StartMethod.ASSIST to stringResource(R.string.method_assist),
+            StartMethod.SWIPE to stringResource(R.string.method_swipe),
             StartMethod.TAP to stringResource(R.string.method_tap),
         ),
         store.startMethod,

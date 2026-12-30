@@ -2,7 +2,7 @@
 
 Android-App, die Handyfunktionen per MCP an Claude und andere KI-Modelle gibt.
 
-Stand: Testversion 0.1.0. Sie prüft das Aktivierungswort und den Headunit-Server von Android Auto, bevor die übrigen Funktionen entstehen.
+Stand: Testversion 0.1.1. Sie prüft das Aktivierungswort und den Headunit-Server von Android Auto, bevor die übrigen Funktionen entstehen.
 
 - Spec (freigegeben): [specs/001-android-phone-functions/spec.md](specs/001-android-phone-functions/spec.md)
 - App: `android/`, Kotlin und Jetpack Compose, ein Modul `app`
@@ -10,7 +10,7 @@ Stand: Testversion 0.1.0. Sie prüft das Aktivierungswort und den Headunit-Serve
 
 ## Testversion
 
-- **Hey Claude** (`wake/`): Ein Vordergrunddienst hört über das Mikrofon mit. Das Sprachmodell läuft nur, wenn es lauter ist als der Hintergrund. Nach der Erkennung gibt die App das Mikrofon frei und ruft mit `Activity.showAssist` den Standard-Assistenten auf. Der Ersatzweg öffnet die Claude-App und tippt den Sprachmodus an. Die App hat keine Internet-Berechtigung.
+- **Hey Claude** (`wake/`): Ein Vordergrunddienst hört über das Mikrofon mit. Das Sprachmodell läuft nur, wenn es lauter ist als der Hintergrund. Nach der Erkennung gibt die App das Mikrofon frei und ruft mit `Activity.showAssist` den Standard-Assistenten auf. Ersatzwege sind die Wischgeste aus der unteren Ecke und das Antippen des Sprachmodus in der Claude-App. Die App hat keine Internet-Berechtigung.
 - **Auto** (`car/`): Verbindet sich das gewählte Bluetooth-Gerät, startet die Bedienungshilfe den Headunit-Server über das Entwicklermenü von Android Auto. 60 Sekunden nach dem Trennen stoppt sie ihn. Beides braucht ein entsperrtes Handy.
 - **Akku** (`battery/`): Lauschen und Pause wechseln sich alle 30 Minuten ab. Der Unterschied im Verbrauch ergibt den Anteil am Tag.
 - **Protokoll**: bleibt auf dem Handy, bis man es teilt.
@@ -24,7 +24,7 @@ Play Protect kann die APK blockieren, wenn man sie aus Browser, Messenger oder D
 Die Installation vom PC gehört nicht zu den Quellen, die Google dafür nennt. Am Handy „USB-Debugging“ einschalten, per USB verbinden und mit den Android Platform Tools ausführen:
 
 ```bash
-adb install -r assistant-0.1.0-debug.apk
+adb install -r assistant-0.1.1-debug.apk
 ```
 
 ## Bauen
