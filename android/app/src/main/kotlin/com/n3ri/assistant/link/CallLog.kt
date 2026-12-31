@@ -13,7 +13,7 @@ class CallLog(private val file: File, private val now: () -> Long = System::curr
     init {
         if (file.exists()) {
             val kept = file.readLines().mapNotNull(::parse).filter(::isFresh)
-            // Versions before 0.5.1 kept the texts of the messages.
+            // Older versions kept the texts of the messages.
             val clean = kept.map { if (it.tool == "notifications_read" && !it.failed) it.copy(result = HIDDEN) else it }
             entries += clean.asReversed()
             if (clean != kept) write()
