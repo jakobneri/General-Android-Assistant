@@ -17,8 +17,8 @@ android {
         applicationId = "com.n3ri.assistant"
         minSdk = 33
         targetSdk = 37
-        versionCode = 6
-        versionName = "0.1.4"
+        versionCode = 21
+        versionName = "0.2.1"
         // The keyword model is native code. Current phones need only this ABI.
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -64,6 +64,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -73,5 +74,8 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.core.ktx)
     implementation(variantOf(libs.sherpa.onnx) { artifactType("aar") })
+    implementation(libs.okhttp)
     testImplementation(libs.junit)
+    // Android has this in the system, but unit tests get only stubs.
+    testImplementation(libs.json)
 }

@@ -2,15 +2,46 @@
 
 Android-App, die Handyfunktionen per MCP an Claude und andere KI-Modelle gibt.
 
-Stand: Testversion 0.1.4. Sie prüft das Aktivierungswort und den Headunit-Server von Android Auto, bevor die übrigen Funktionen entstehen.
+Stand: Testversion 0.2.1 mit Aktivierungswort, Headunit-Server von Android Auto und den ersten Handyfunktionen für Claude (Wecker, Timer, Taschenlampe).
 
 - Spec (freigegeben): [specs/001-android-phone-functions/spec.md](specs/001-android-phone-functions/spec.md)
 - App: `android/`, Kotlin und Jetpack Compose, ein Modul `app`
+- Vermittlung: `relay/`, ein kleiner Cloudflare Worker ohne Speicher
 - Regeln für die Arbeit mit Claude: [CLAUDE.md](CLAUDE.md)
+
+## Handysteuerung
+
+Claude läuft in der Cloud und erreicht ein Handy nicht direkt. Deshalb hält die App eine Verbindung nach außen zur Vermittlung (`relay/`), und die reicht Anfragen durch:
+
+```
+Claude  →  Cloudflare Worker  →  App auf dem Handy
+```
+
+Alles andere passiert in der App: MCP-Server, Anmeldung (OAuth 2.1 mit PKCE), Freigaben, Funktionen und Protokoll.
+
+- **Freigabe:** Meldet sich ein KI-Programm an, zeigen Browser und Handy dieselbe Zahl. Erst nach „Erlauben“ auf dem Handy bekommt es Zugriff. Entfernen geht jederzeit in der App.
+- **Funktionen** (`tools/`): `alarm_create`, `alarm_next`, `timer_start` und `flashlight_set`. Jede steht auf „Aus“, „Fragen“ oder „Erlauben“.
+- **Adresse:** Sie enthält den Hash eines Geheimnisses, das nur auf dem Handy liegt. Deshalb kann sich kein anderes Gerät als dieses Handy ausgeben.
+- **Akku:** Die Verbindung steht nur, solange der Bildschirm an ist oder das Handy lädt, und endet zwei Minuten danach. Dafür muss die Bedienungshilfe der App an sein, sie hält die App wach.
+
+### Vermittlung einrichten
+
+Braucht ein kostenloses Cloudflare-Konto und Node.js. Der Befehl legt den Worker `assistant-relay` mit einem Durable Object an. Er speichert keine Daten.
+
+```bash
+cd relay
+npm install
+npx wrangler login
+npx wrangler deploy
+```
+
+Die ausgegebene Adresse (`assistant-relay.….workers.dev`) in der App unter „Claude“ eintragen. Die App zeigt danach die Adresse für Claude, die dort als eigener Connector hinzukommt.
+
+Test der Vermittlung: `npm test`
 
 ## Testversion
 
-- **Hey Claude** (`wake/`): Ein Vordergrunddienst hört über das Mikrofon mit. Das Sprachmodell läuft nur, wenn es lauter ist als der Hintergrund. Nach der Erkennung gibt die App das Mikrofon frei und ruft den Standard-Assistenten so auf wie Android beim langen Druck auf Ein/Aus (`SearchManager.launchAssist`, nicht im öffentlichen SDK). Ersatzwege sind `Activity.showAssist` und das Antippen des Sprachmodus in der Claude-App. Die App hat keine Internet-Berechtigung.
+- **Hey Claude** (`wake/`): Ein Vordergrunddienst hört über das Mikrofon mit. Das Sprachmodell läuft nur, wenn es lauter ist als der Hintergrund. Nach der Erkennung gibt die App das Mikrofon frei und ruft den Standard-Assistenten so auf wie Android beim langen Druck auf Ein/Aus (`SearchManager.launchAssist`, nicht im öffentlichen SDK). Ersatzwege sind `Activity.showAssist` und das Antippen des Sprachmodus in der Claude-App. Der Ton bleibt auf dem Handy.
 - **Auto** (`car/`): Verbindet sich das gewählte Bluetooth-Gerät, startet die Bedienungshilfe den Headunit-Server über das Entwicklermenü von Android Auto. 60 Sekunden nach dem Trennen stoppt sie ihn. Ein Server, der ohne Auto läuft, stoppt nach 5 Minuten (einstellbar). Beides braucht ein entsperrtes Handy.
 - **Akku** (`battery/`): Lauschen und Pause wechseln sich alle 30 Minuten ab. Der Unterschied im Verbrauch ergibt den Anteil am Tag.
 - **Protokoll**: bleibt auf dem Handy, bis man es teilt.
@@ -24,7 +55,7 @@ Play Protect kann die APK blockieren, wenn man sie aus Browser, Messenger oder D
 Die Installation vom PC gehört nicht zu den Quellen, die Google dafür nennt. Am Handy „USB-Debugging“ einschalten, per USB verbinden und mit den Android Platform Tools ausführen:
 
 ```bash
-adb install -r assistant-0.1.4-debug.apk
+adb install -r assistant-0.2.1-debug.apk
 ```
 
 ## Bauen

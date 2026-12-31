@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +29,7 @@ import com.n3ri.assistant.battery.BatteryTotals
 import com.n3ri.assistant.battery.BatteryTrial
 import com.n3ri.assistant.car.CarState
 import com.n3ri.assistant.car.ServerCommand
+import com.n3ri.assistant.link.Questions
 import com.n3ri.assistant.wake.WakeWordService
 import java.time.Instant
 import java.time.LocalTime
@@ -35,7 +37,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Screen of the test version: wake phrase, car, battery trial and log. */
+/** Screen of the test version: link to Claude, wake phrase, car, battery trial and log. */
 @Composable
 fun TestScreen(refresh: Int, askMicrophone: () -> Unit, askBluetooth: () -> Unit) {
     val context = LocalContext.current
@@ -44,8 +46,12 @@ fun TestScreen(refresh: Int, askMicrophone: () -> Unit, askBluetooth: () -> Unit
     fun color(index: Int) = FIELD_COLORS[index].let { if (evening) it.evening else it.day }
     var open by rememberSaveable { mutableStateOf<Int?>(null) }
 
+    // A question must not hide behind another field.
+    LaunchedEffect(Questions.open.size) { if (Questions.open.isNotEmpty()) open = 0 }
+
     Fields(
         listOf(
+            Field(stringResource(R.string.field_claude), color(0)) { ClaudeField() },
             Field(stringResource(R.string.field_wake), color(1)) { WakeField(store, refresh, askMicrophone) },
             Field(stringResource(R.string.field_car), color(3)) { CarField(store, refresh, askBluetooth) },
             Field(stringResource(R.string.field_battery), color(2)) { BatteryField(store) },
@@ -238,7 +244,7 @@ private fun LogField() {
 }
 
 @Composable
-private fun ControlNeed() {
+internal fun ControlNeed() {
     val context = LocalContext.current
     val on = PhoneControlService.instance != null
     Need(
