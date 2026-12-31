@@ -152,8 +152,20 @@ class Screen private constructor(private val service: AccessibilityService, val 
         private fun uncover(service: PhoneControlService, above: Set<String>, check: (String) -> Unit): String {
             val last = service.lastApp ?: throw ToolProblem("Claude verdeckt die App, und welche es war, ist nicht bekannt. app_start holt sie nach vorn.")
             check(last)
+            return raise(service, last, above)
+        }
+
+        /** Brings an app back that the owner had open. */
+        fun raise(context: Context, app: String, above: Set<String>) {
+            synchronized(lock) {
+                needUnlocked(context)
+                raise(control(), app, above)
+            }
+        }
+
+        private fun raise(service: PhoneControlService, last: String, above: Set<String>): String {
             val launcher = service.packageManager.getLaunchIntentForPackage(last)?.component
-                ?: throw ToolProblem("Claude verdeckt die App, und sie lässt sich nicht nach vorn holen.")
+                ?: throw ToolProblem("Die App ist verdeckt, und sie lässt sich nicht nach vorn holen.")
             // The same intent as from the home screen: the app comes back as the owner left it.
             fun show() = service.start(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(launcher), last)
             fun wait(): String? {
@@ -168,14 +180,14 @@ class Screen private constructor(private val service: AccessibilityService, val 
             }
             show()
             wait()?.let { return it }
-            EventLog.add(service, "Claude bleibt vor $last: ${windows(service)}")
+            EventLog.add(service, "$last bleibt verdeckt: ${windows(service)}")
             // The window of an assistant stays above each app. Only the home gesture closes it.
             service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
             Thread.sleep(AFTER_HOME_MS)
             show()
             wait()?.let { return it }
             EventLog.add(service, "$last kommt nicht nach vorn: ${windows(service)}")
-            throw ToolProblem("Claude verdeckt die App, und sie kam nicht nach vorn. Das Protokoll der App zeigt, welche Fenster offen waren.")
+            throw ToolProblem("Die App ist verdeckt, und sie kam nicht nach vorn. Das Protokoll der App zeigt, welche Fenster offen waren.")
         }
 
         /** Kinds and places of the windows, without their content. */
