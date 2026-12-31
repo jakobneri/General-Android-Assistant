@@ -1,0 +1,121 @@
+package com.n3ri.assistant.tools
+
+import android.accessibilityservice.AccessibilityService
+import android.app.KeyguardManager
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.view.accessibility.AccessibilityNodeInfo
+import com.n3ri.assistant.EventLog
+import com.n3ri.assistant.PhoneControlService
+
+/** What the accessibility service sees. [T] is the node of Android, tests use their own. */
+class Seen<T>(
+    val source: T,
+    val text: String?,
+    val type: String = "",
+    val checked: Boolean? = null,
+    val scrollable: Boolean = false,
+    val children: List<Seen<T>> = emptyList(),
+) {
+    fun all(): Sequence<Seen<T>> = sequence {
+        yield(this@Seen)
+        children.forEach { yieldAll(it.all()) }
+    }
+
+    val isSwitch get() = checked != null && type.endsWith("Switch")
+}
+
+typealias View = Seen<AccessibilityNodeInfo>
+
+/** Opens an app, works in its windows and goes back. Only one tool at a time can use the screen. */
+class Screen private constructor(private val service: AccessibilityService, private val target: String) {
+    fun roots(): List<View> = service.windows.mapNotNull { it.root }.filter { it.packageName?.toString() == target }.map { read(it, 0) }
+
+    fun views(): List<View> = roots().flatMap { it.all() }
+
+    /** Waits until [find] gives a result. */
+    fun <R : Any> await(limitMs: Long = 4_000, find: (List<View>) -> R?): R? {
+        val end = System.currentTimeMillis() + limitMs
+        while (true) {
+            find(views())?.let { return it }
+            if (System.currentTimeMillis() > end) return null
+            Thread.sleep(TICK_MS)
+        }
+    }
+
+    fun tap(view: View): Boolean {
+        var node: AccessibilityNodeInfo? = view.source
+        repeat(MAX_PARENTS) {
+            val current = node ?: return false
+            if (current.isClickable) return current.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            node = current.parent
+        }
+        return false
+    }
+
+    fun scroll(forward: Boolean): Boolean {
+        val list = views().firstOrNull { it.scrollable } ?: return false
+        val action = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+        return list.source.performAction(action).also { Thread.sleep(SETTLE_MS) }
+    }
+
+    /** Ends the tool and keeps what the app shows in the log, so that the steps can be corrected. */
+    fun fail(reason: String): Nothing {
+        val shown = views().mapNotNull { view -> view.text?.let { "${view.type.substringAfterLast('.')}:${it.take(60)}" } }.distinct().take(60)
+        EventLog.add(service, "$reason Sichtbar: ${shown.joinToString(" | ")}")
+        throw ToolProblem("$reason Das Protokoll der App zeigt, was zu sehen war.")
+    }
+
+    private fun read(node: AccessibilityNodeInfo, depth: Int): View = Seen(
+        source = node,
+        text = (node.text ?: node.contentDescription)?.toString()?.takeIf(String::isNotBlank),
+        type = node.className?.toString().orEmpty(),
+        checked = if (node.isCheckable) node.isOn() else null,
+        scrollable = node.isScrollable,
+        children = if (depth > MAX_DEPTH) emptyList() else {
+            (0 until node.childCount).mapNotNull(node::getChild).filter { it.isVisibleToUser }.map { read(it, depth + 1) }
+        },
+    )
+
+    @Suppress("DEPRECATION") // the replacement needs Android 16
+    private fun AccessibilityNodeInfo.isOn() = isChecked
+
+    companion object {
+        private const val TICK_MS = 150L
+        private const val SETTLE_MS = 400L
+        private const val MAX_PARENTS = 6
+        private const val MAX_DEPTH = 40
+        private val lock = Any()
+
+        fun <R> use(context: Context, intent: Intent, target: String, work: Screen.() -> R): R = synchronized(lock) {
+            val service = control()
+            if (context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) {
+                throw ToolProblem("Das Handy ist gesperrt. Dafür muss es entsperrt sein.")
+            }
+            service.start(intent.setPackage(target), target)
+            try {
+                Screen(service, target).work()
+            } finally {
+                service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+            }
+        }
+    }
+}
+
+/** Android lets the accessibility service open an app from the background. */
+internal fun control(): PhoneControlService = PhoneControlService.instance
+    ?: throw ToolProblem("In der App „Assistant“ fehlt die Bedienungshilfe. Ohne sie darf die App keine andere App öffnen.")
+
+internal fun openApp(context: Context, intent: Intent, name: String) {
+    if (context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) {
+        throw ToolProblem("Das Handy ist gesperrt. $name geht erst nach dem Entsperren auf.")
+    }
+    control().start(intent, name)
+}
+
+private fun Context.start(intent: Intent, name: String) = try {
+    startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+} catch (_: ActivityNotFoundException) {
+    throw ToolProblem("$name lässt sich auf diesem Handy nicht öffnen.")
+}

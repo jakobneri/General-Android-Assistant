@@ -17,7 +17,13 @@ import java.util.concurrent.TimeoutException
 import org.json.JSONArray
 import org.json.JSONObject
 
-val TOOLS: List<Tool> = listOf(alarmCreate, alarmNext, timerStart, flashlightSet)
+val TOOLS: List<Tool> = listOf(
+    alarmCreate, alarmNext, alarmList, alarmSet, alarmDelete, timerStart,
+    callStart, notificationsRead, messageReply, whatsappDraft,
+    hueList, hueLightSet, hueSceneStart, hueAutomationSet,
+    flashlightSet, wifiSet, bluetoothSet,
+    musicControl, musicPlay, volumeSet, navigationStart,
+)
 
 /** Checks the mode of a tool, asks the owner if necessary, runs the tool and writes the log. */
 class PhoneTools(
@@ -43,15 +49,16 @@ class PhoneTools(
         val tool = TOOLS.find { it.name == name } ?: throw ToolProblem("Diese Funktion gibt es nicht.")
         when (settings.mode(tool)) {
             Mode.OFF -> throw ToolProblem("„${tool.title}“ ist in der App ausgeschaltet.")
-            Mode.ASK -> confirm(client, tool, arguments)
+            Mode.ASK -> if (!tool.alwaysAsks) {
+                confirm(client, tool, arguments.keys().asSequence().joinToString("\n") { "$it: ${arguments.get(it)}" })
+            }
             Mode.ALLOW -> Unit
         }
-        return tool.run(context, arguments)
+        return tool.run(ToolCall(context, arguments) { confirm(client, tool, it) })
     }
 
-    private fun confirm(client: Grant, tool: Tool, arguments: JSONObject) {
+    private fun confirm(client: Grant, tool: Tool, details: String) {
         val answer = CompletableFuture<Boolean>()
-        val details = arguments.keys().asSequence().joinToString("\n") { "$it: ${arguments.get(it)}" }
         val question = Question(
             Secrets.random(8), context.getString(R.string.confirm_title, client.name, tool.title), details, answer::complete,
         )

@@ -5,6 +5,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.BatteryManager
 import android.os.Handler
 import android.os.Looper
@@ -65,6 +67,21 @@ class Link private constructor(private val context: Context) {
                 addAction(Intent.ACTION_POWER_DISCONNECTED)
             },
         )
+        followNetwork()
+    }
+
+    /** A connection does not survive the change between Wi-Fi and mobile data. */
+    private fun followNetwork() {
+        var last: Network? = null
+        context.getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(
+            object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    if (last != null && last != network) restart()
+                    last = network
+                }
+            },
+            main,
+        )
     }
 
     /** Compares the wanted state with the connection. Safe to call at any time. */
@@ -79,7 +96,7 @@ class Link private constructor(private val context: Context) {
         }
     }
 
-    /** For a new address. */
+    /** For a new address or a new network. */
     fun restart() {
         disconnect(LinkState.OFF)
         tries = 0

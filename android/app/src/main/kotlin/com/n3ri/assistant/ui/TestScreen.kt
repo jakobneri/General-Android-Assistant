@@ -51,7 +51,7 @@ fun TestScreen(refresh: Int, askMicrophone: () -> Unit, askBluetooth: () -> Unit
 
     Fields(
         listOf(
-            Field(stringResource(R.string.field_claude), color(0)) { ClaudeField() },
+            Field(stringResource(R.string.field_claude), color(0)) { ClaudeField(refresh) },
             Field(stringResource(R.string.field_wake), color(1)) { WakeField(store, refresh, askMicrophone) },
             Field(stringResource(R.string.field_car), color(3)) { CarField(store, refresh, askBluetooth) },
             Field(stringResource(R.string.field_battery), color(2)) { BatteryField(store) },
@@ -268,9 +268,9 @@ private fun number(value: Double) = String.format(Locale.GERMANY, "%.1f", value)
 
 private fun hours(millis: Long) = number(millis / 3_600_000.0)
 
-private fun Context.has(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+internal fun Context.has(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
-private fun Context.open(intent: Intent) = try {
+internal fun Context.open(intent: Intent) = try {
     startActivity(intent)
 } catch (_: ActivityNotFoundException) {
     EventLog.add(this, "Nicht verfügbar: ${intent.action}")

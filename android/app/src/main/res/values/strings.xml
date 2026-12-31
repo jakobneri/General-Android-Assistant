@@ -81,5 +81,5 @@
     <string name="notice_wake_off_text">Android schaltet das Mikrofon nach einem Neustart ab. Tippen zum Einschalten.</string>
 
     <string name="control_name">Assistant: Tippen</string>
-    <string name="control_description">Startet und stoppt den Headunit-Server in Android Auto und tippt in der Claude-App auf den Sprachmodus. Er darf Google Uhr öffnen, um Wecker und Timer zu stellen. Andere Apps liest der Dienst nicht. Er darf außerdem Claude aus dem Hintergrund öffnen.</string>
+    <string name="control_description">Startet und stoppt den Headunit-Server in Android Auto und tippt in der Claude-App auf den Sprachmodus. Auf deinen Auftrag bedient er außerdem Google Uhr und die Schalter für WLAN und Bluetooth in den Einstellungen und öffnet WhatsApp, YouTube Music und Google Maps. Den Inhalt anderer Apps liest er nicht. Er darf außerdem Claude aus dem Hintergrund öffnen.</string>
 </resources>
