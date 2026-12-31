@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,7 +55,7 @@ fun Words(text: String, modifier: Modifier = Modifier) =
 
 @Composable
 fun Big(text: String, modifier: Modifier = Modifier) =
-    BasicText(text, modifier.semantics { heading() }, style = Heading.copy(color = LocalInk.current, fontSize = 26.sp))
+    BasicText(text, modifier.target(text).semantics { heading() }, style = Heading.copy(color = LocalInk.current, fontSize = 26.sp))
 
 /** Round button. [filled] marks the main action or the active choice. */
 @Composable
@@ -88,7 +89,7 @@ fun Pills(content: @Composable () -> Unit) = FlowRow(
 @Composable
 fun <T> Choice(title: String, options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Words(title)
+        Words(title, Modifier.target(title))
         Pills {
             for ((value, label) in options) {
                 Row(Modifier.semantics { selected = value == chosen }) {
@@ -134,6 +135,8 @@ fun Way(label: String, state: String, onClick: () -> Unit) = Column(
 @Composable
 fun Fold(label: String, state: String, content: @Composable ColumnScope.() -> Unit) {
     var open by rememberSaveable(label) { mutableStateOf(false) }
+    val target = LocalTarget.current
+    LaunchedEffect(target) { if (target?.fold == label) open = true }
     val spoken = stringResource(if (open) R.string.fold_open else R.string.fold_closed)
     Column(verticalArrangement = Arrangement.spacedBy(15.dp)) {
         Row(
@@ -157,11 +160,11 @@ fun Fold(label: String, state: String, content: @Composable ColumnScope.() -> Un
 }
 
 @Composable
-internal fun Input(state: TextFieldState, example: String, type: KeyboardType = KeyboardType.Text, onDone: () -> Unit = {}) {
+internal fun Input(state: TextFieldState, example: String, type: KeyboardType = KeyboardType.Text, modifier: Modifier = Modifier, onDone: () -> Unit = {}) {
     val ink = LocalInk.current
     BasicTextField(
         state,
-        Modifier.fillMaxWidth(),
+        modifier.fillMaxWidth(),
         textStyle = Body.copy(color = ink),
         lineLimits = TextFieldLineLimits.SingleLine,
         cursorBrush = SolidColor(ink),

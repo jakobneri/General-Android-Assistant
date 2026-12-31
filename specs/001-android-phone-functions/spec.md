@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | Spec ID | 001-android-phone-functions |
-| Version | 0.20 |
+| Version | 0.21 |
 | Status | Approved by the Owner on 2026-12-30 |
 | Owner | Repository owner |
 
@@ -32,7 +32,7 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - Control of existing Hue Automations (REQ-049 to REQ-051)
 - Control of Tapo Plugs (REQ-086 to REQ-089)
 - A Widget with favorite commands (REQ-052 to REQ-055)
-- The Design Language of Blossom (REQ-056 to REQ-058, REQ-103 to REQ-106)
+- The Design Language of Blossom (REQ-056 to REQ-058, REQ-103 to REQ-107)
 - A Morning Briefing after the alarm (REQ-059 to REQ-065)
 - Start of each installed app (REQ-092)
 - Hands-Free Control of the open app (REQ-093 to REQ-097, REQ-101, REQ-102)
@@ -204,6 +204,7 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - REQ-104: The App must keep the settings that the Owner sets once behind the point, and not in the color fields.
 - REQ-105: An open color field must fill the screen. The point must then lead back.
 - REQ-106: A page must show a permission only while it is missing. One page must show all permissions.
+- REQ-107: The App must offer a search on each screen, except on a question. A result must open the setting directly.
 
 ### Morning Briefing
 
@@ -337,6 +338,7 @@ Criteria for music, navigation, notifications and notes:
 | AC-106 | REQ-104 | The start screen is visible | The Owner taps the point | A page shows tools, connection, Wake Phrase, devices, permissions and log |
 | AC-107 | REQ-105 | A color field is open | The Owner taps the point | The start screen shows all color fields |
 | AC-108 | REQ-106 | The permission for the calendar is missing | The Owner allows it | The field “Briefing” does not show the permission anymore |
+| AC-109 | REQ-107 | An open color field is visible | The Owner opens the search, types “Akku” and taps the result | The battery measurement of the Wake Phrase is visible and open |
 | AC-064 | REQ-059 | The first alarm of the day rings | The Owner dismisses it | The App reads the Morning Briefing aloud |
 | AC-065 | REQ-060 | The calendar has one appointment and WhatsApp has one new message | The Morning Briefing plays | It contains the weather, the appointment and the message |
 | AC-066 | REQ-061 | The calendar has an entry that sets the type of today | The Morning Briefing plays | It names this type |
@@ -436,7 +438,7 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 - ASSUMPTION-010: The Head Unit Server serves the app Open Headunit in Self-Mode. Status: unconfirmed
 - ASSUMPTION-011: Claude reads notifications only when the Owner asks. Status: unconfirmed
 - ASSUMPTION-012: Music and navigation do not need a Confirmation. Status: unconfirmed
-- ASSUMPTION-013: The App has four color fields: Claude, automations, briefing and car. Status: unconfirmed. This replaces the five fields clock, contacts, light, travel and automations, because the Owner found the screen too full on 2026-12-31
+- ASSUMPTION-013: The App has four color fields: Claude, automations, briefing and car. Status: confirmed by the Owner on 2026-12-31. This replaces the five fields clock, contacts, light, travel and automations, because the Owner found the screen too full on 2026-12-31
 - ASSUMPTION-014: List, on and off are sufficient for Hue Automations in the first version. Status: unconfirmed
 - ASSUMPTION-015: A day without a calendar entry for its type gets a default type. Status: unconfirmed
 - ASSUMPTION-016: Tasks for the Morning Briefing come from Blossom. Status: unconfirmed
@@ -471,6 +473,7 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 | 18 | After the approval: rules for Hands-Free Control completed (REQ-040, REQ-101) | 6 |
 | 19 | After the approval: Android hides an app behind the window of the AI Client, so the App brings it to the front (REQ-102) | 6 |
 | 20 | After the approval: the Owner asked for a clearer screen on 2026-12-31. Four color fields for daily use, all settings behind the point (REQ-103 to REQ-106) | 6 |
+| 21 | After the approval: the Owner accepted the four fields and asked for a search on each screen on 2026-12-31 (REQ-107) | 6 |
 
 ## 12 Design values
 
@@ -493,7 +496,7 @@ The Design Language uses color fields that fill the screen, and one point. There
 
 Fields, from top to bottom, each with the next color of the table: Claude, automations, briefing and car. The page behind the point has the fifth color and grows as a circle out of the point.
 
-The point opens: what Claude may do, connection, Wake Phrase, light and plugs, permissions and log. Tools are in groups, and a group shows its settings after a tap. A question to the Owner fills the screen.
+The point opens: what Claude may do, connection, Wake Phrase, light and plugs, permissions and log. Tools are in groups, and a group shows its settings after a tap. A question to the Owner fills the screen. The button “Suche” is always at the bottom right and has the color of the point.
 
 ## 13 Proposed sequence of work
 

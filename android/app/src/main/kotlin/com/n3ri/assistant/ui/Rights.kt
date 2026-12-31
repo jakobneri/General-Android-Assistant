@@ -96,7 +96,10 @@ internal fun RightsPage(refresh: Int) {
     for (right in Right.entries - granted.toSet()) Need(right, refresh, help = true)
     if (granted.isNotEmpty()) {
         Big(stringResource(R.string.rights_granted))
-        for (right in granted) Words("${stringResource(right.label)}: ${stringResource(right.use)}")
+        for (right in granted) {
+            val name = stringResource(right.label)
+            Words("$name: ${stringResource(right.use)}", Modifier.target(name))
+        }
     }
 }
 

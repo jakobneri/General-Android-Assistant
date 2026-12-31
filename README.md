@@ -11,7 +11,7 @@ Stand: Testversion 0.7.0 mit Aktivierungswort, Headunit-Server von Android Auto 
 
 ## Oberfläche
 
-Der Startbildschirm hat vier Farbfelder für den Alltag, jedes mit seinem aktuellen Stand: Claude, Abläufe, Briefing und Auto. Ein Tipp öffnet ein Feld über den ganzen Bildschirm. Alles, was man nur einmal einstellt, liegt hinter dem Punkt „Mehr“: Was Claude darf, Verbindung, Hey Claude, Licht und Steckdosen, Rechte und Protokoll. Der Code liegt in `ui/`.
+Der Startbildschirm hat vier Farbfelder für den Alltag, jedes mit seinem aktuellen Stand: Claude, Abläufe, Briefing und Auto. Ein Tipp öffnet ein Feld über den ganzen Bildschirm. Alles, was man nur einmal einstellt, liegt hinter dem Punkt „Mehr“: Was Claude darf, Verbindung, Hey Claude, Licht und Steckdosen, Rechte und Protokoll. „Suche“ unten rechts führt von überall direkt zur passenden Einstellung, neue Einstellungen gehören deshalb auch in `searchEntries` (`ui/Search.kt`). Der Code liegt in `ui/`.
 
 ## Handysteuerung
 

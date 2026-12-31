@@ -180,4 +180,33 @@
     <string name="briefing_no_alarm">An, kein Wecker gestellt</string>
     <string name="briefing_next">An, nächster Wecker %1$s</string>
     <string name="calendars_none">Keiner gewählt</string>
+
+    <!-- find_…: other names for the search. They do not show. -->
+    <string name="search">Suche</string>
+    <string name="search_example">Was suchst du?</string>
+    <string name="search_hint">Zum Beispiel Akku, Lampe, WhatsApp oder WLAN.</string>
+    <string name="search_none">Nichts gefunden. Versuch ein anderes Wort.</string>
+    <string name="search_field">Startbildschirm</string>
+    <string name="find_link">Verbindung einschalten ausschalten MCP fernsteuern</string>
+    <string name="find_wake">Aktivierungswort Hotword Mikrofon lauschen zuhören Sprache</string>
+    <string name="find_routines">Automatisierung Automation Routine Widget wenn dann</string>
+    <string name="find_briefing">Morgen Wecker vorlesen Zusammenfassung Nachrichten</string>
+    <string name="find_place">Stadt Wetter Standort</string>
+    <string name="find_calendars">Termine Google Kalender</string>
+    <string name="find_car">Android Auto Headunit Server Fahren</string>
+    <string name="find_choose_car">Bluetooth Gerät koppeln Headunit</string>
+    <string name="find_without_car">Server stoppen Minuten Headunit Zeit</string>
+    <string name="find_tools">erlauben fragen verbieten sperren Funktion Werkzeug Freigabe</string>
+    <string name="find_readable">WhatsApp Nachrichten Mitteilungen lesen vorlesen Apps</string>
+    <string name="find_blocked">Bank Passwort sperren verbieten SMS</string>
+    <string name="find_clients">Anmeldung zulassen anmelden KI Programm Zugriff entfernen</string>
+    <string name="find_connector">Connector MCP URL kopieren Link</string>
+    <string name="find_relay">Cloudflare Worker Server Adresse Relay</string>
+    <string name="find_sensitivity">Erkennung streng locker Fehlalarm Mikrofon</string>
+    <string name="find_method">Assistent aufrufen Standard Sperrbildschirm testen</string>
+    <string name="find_notice">Mitteilung ausblenden Lauschen</string>
+    <string name="find_battery">Batterie Strom messen Messung</string>
+    <string name="find_hue">Licht Lampe Bridge verbinden trennen</string>
+    <string name="find_plugs">Steckdose TP-Link verbinden trennen Anmeldung</string>
+    <string name="find_rights">Berechtigung erlauben Zugriff Android</string>
 </resources>
