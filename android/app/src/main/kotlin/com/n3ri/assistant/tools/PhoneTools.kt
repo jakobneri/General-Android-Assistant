@@ -2,6 +2,7 @@ package com.n3ri.assistant.tools
 
 import android.content.Context
 import com.n3ri.assistant.R
+import com.n3ri.assistant.briefing.briefingSet
 import com.n3ri.assistant.link.Answer
 import com.n3ri.assistant.link.CallEntry
 import com.n3ri.assistant.link.CallLog
@@ -22,7 +23,7 @@ val TOOLS: List<Tool> = listOf(
     callStart, notificationsRead, messageReply, whatsappDraft,
     hueList, hueLightSet, hueSceneStart, hueAutomationSet, hueStreamingStop,
     flashlightSet, wifiSet, bluetoothSet, headUnitSet,
-    musicControl, musicPlay, volumeSet, navigationStart,
+    musicControl, musicPlay, volumeSet, navigationStart, briefingSet,
 )
 
 /** Checks the mode of a tool, asks the owner if necessary, runs the tool and writes the log. */

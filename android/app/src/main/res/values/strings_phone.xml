@@ -81,6 +81,12 @@
     <string name="widget_name">Abläufe</string>
     <string name="widget_empty">Lege in der App unter „Abläufe“ etwas an.</string>
 
+    <string name="field_briefing">Briefing</string>
+    <string name="briefing_hint">Schaltest du den ersten Wecker des Tages in Google Uhr aus, liest das Handy den Tag vor, so laut wie der Wecker. Den Text schickt Claude vorher, neue WhatsApp-Nachrichten kommen vom Handy dazu.</string>
+    <string name="briefing_try">Jetzt vorlesen</string>
+    <string name="briefing_none">Noch kein Text für heute oder die nächsten Tage.</string>
+    <string name="briefing_tap_to_stop">Tippen beendet das Vorlesen.</string>
+
     <string name="calls">Aufrufe</string>
     <string name="calls_none">Noch keine. Die Liste bleibt 30 Tage auf dem Handy.</string>
 </resources>
