@@ -1,5 +1,8 @@
 package com.n3ri.assistant.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
@@ -17,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import com.n3ri.assistant.R
 import com.n3ri.assistant.link.Secrets
 import com.n3ri.assistant.routine.Action
@@ -41,6 +45,7 @@ internal fun RoutineField(refresh: Int) {
     var draft by remember { mutableStateOf<Routine?>(null) }
 
     draft?.let { open ->
+        BackHandler { draft = null }
         key(open.id) {
             Editor(
                 open, refresh,
@@ -52,36 +57,31 @@ internal fun RoutineField(refresh: Int) {
                     routines.delete(open.id)
                     draft = null
                 },
-                onCancel = { draft = null },
+                // The order changes at once, so the draft stays open.
+                onUp = if (routines.all.indexOfFirst { it.id == open.id } > 0) ({ routines.moveUp(open.id) }) else null,
             )
         }
         return
     }
 
-    Words(stringResource(R.string.routines_hint))
-    Pill(stringResource(R.string.routine_new)) { draft = Routine(Secrets.random(8), "", null, emptyList()) }
     for (routine in routines.all) {
-        Big(if (routine.on || routine.trigger == null) routine.name else stringResource(R.string.routine_paused, routine.name))
-        Words((listOfNotNull(routine.trigger?.describe()) + routine.actions.map(Action::describe)).joinToString("\n"))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Big(if (routine.on || routine.trigger == null) routine.name else stringResource(R.string.routine_paused, routine.name))
+            Words((listOfNotNull(routine.trigger?.describe()) + routine.actions.map(Action::describe)).joinToString("\n"))
+        }
         Pills {
             Pill(stringResource(R.string.routine_run)) { routines.run(routine) }
-            if (routine.trigger != null) {
-                Pill(stringResource(if (routine.on) R.string.link_stop else R.string.link_start), filled = false) {
-                    routines.save(routine.copy(on = !routine.on))
-                }
-            }
             Pill(stringResource(R.string.routine_edit), filled = false) { draft = routine }
-            if (routine != routines.all.first()) {
-                Pill(stringResource(R.string.routine_up), filled = false) { routines.moveUp(routine.id) }
-            }
         }
     }
+    Pill(stringResource(R.string.routine_new), filled = routines.all.isEmpty()) { draft = Routine(Secrets.random(8), "", null, emptyList()) }
+    Words(stringResource(R.string.routines_hint))
 }
 
 private enum class Start { TAP, TIME, CONNECT, DISCONNECT }
 
 @Composable
-private fun Editor(start: Routine, refresh: Int, onSave: (Routine) -> Unit, onDelete: () -> Unit, onCancel: () -> Unit) {
+private fun Editor(start: Routine, refresh: Int, onSave: (Routine) -> Unit, onDelete: () -> Unit, onUp: (() -> Unit)?) {
     val context = LocalContext.current
     val name = rememberTextFieldState(start.name)
     var actions by remember { mutableStateOf(start.actions) }
@@ -99,6 +99,7 @@ private fun Editor(start: Routine, refresh: Int, onSave: (Routine) -> Unit, onDe
     var device by remember { mutableStateOf(oldDevice?.let { it.address to it.device }) }
     val time = rememberTextFieldState(oldTime?.time?.toString().orEmpty())
     var days by remember { mutableStateOf(oldTime?.days.orEmpty()) }
+    var on by remember { mutableStateOf(start.on) }
     var inWidget by remember { mutableStateOf(start.inWidget) }
     var adding by remember { mutableStateOf<Tool?>(null) }
     val devices = remember(refresh) { pairedDevices(context) }
@@ -137,21 +138,29 @@ private fun Editor(start: Routine, refresh: Int, onSave: (Routine) -> Unit, onDe
         Words(action.describe())
         Pill(stringResource(R.string.remove), filled = false) { actions = actions.filterIndexed { at, _ -> at != index } }
     }
-    Choice(stringResource(R.string.action_choose), TOOLS.filter { it.inRoutines }.map { it to it.title }, adding) { adding = if (adding == it) null else it }
-    adding?.let { tool ->
+    val tool = adding
+    if (tool == null) {
+        Words(stringResource(if (actions.isEmpty()) R.string.action_first else R.string.action_choose))
+        for (group in ToolGroup.entries) {
+            val tools = group.tools.filter { it.inRoutines }
+            if (tools.isEmpty()) continue
+            Fold(stringResource(group.label), "") {
+                Pills { for (option in tools) Pill(option.title, filled = false) { adding = option } }
+            }
+        }
+    } else {
         key(tool.name) {
+            Big(tool.title)
             Arguments(tool) {
                 actions = actions + Action(tool.name, it)
                 adding = null
             }
+            Pill(stringResource(R.string.action_other), filled = false) { adding = null }
         }
     }
 
-    Choice(
-        stringResource(R.string.routine_widget),
-        listOf(true to stringResource(R.string.yes), false to stringResource(R.string.no)),
-        inWidget,
-    ) { inWidget = it }
+    Switch(stringResource(R.string.routine_widget), inWidget) { inWidget = it }
+    if (kind != Start.TAP) Switch(stringResource(R.string.routine_on), on, stringResource(R.string.routine_on_hint)) { on = it }
 
     val title = name.text.toString().trim()
     val trigger = when (kind) {
@@ -163,10 +172,10 @@ private fun Editor(start: Routine, refresh: Int, onSave: (Routine) -> Unit, onDe
     Pills {
         if (ready) {
             Pill(stringResource(R.string.routine_save)) {
-                onSave(start.copy(name = title, trigger = trigger, actions = actions, inWidget = inWidget, byClient = false))
+                onSave(start.copy(name = title, trigger = trigger, actions = actions, on = on, inWidget = inWidget, byClient = false))
             }
         }
-        Pill(stringResource(R.string.routine_cancel), filled = false, onClick = onCancel)
+        if (onUp != null) Pill(stringResource(R.string.routine_up), filled = false, onClick = onUp)
         if (start.actions.isNotEmpty()) Pill(stringResource(R.string.routine_delete), filled = false, onClick = onDelete)
     }
 }
