@@ -2,6 +2,7 @@ package com.n3ri.assistant.tools
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 class ScreenTest {
@@ -26,6 +27,18 @@ class ScreenTest {
         val open = node(null, node(null, node("06:30"), switch(true)), node(null, box, node("Löschen")))
         val row = rows(node(null, open, node(null, node("07:00"), switch(false))).views())
         assertEquals(listOf("06:30", "07:00"), row.map { it.time })
+    }
+
+    @Test
+    fun `the delete button belongs to the right alarm`() {
+        fun open(time: String, button: Seen<Unit>?) =
+            node(null, node(null, node(time), switch(true)), *listOfNotNull(button).toTypedArray())
+        val other = node("Löschen")
+        val mine = node("Löschen")
+        assertNull(deleteButton(node(null, open("06:30", other), open("07:00", null)).views(), "07:00", null))
+        assertSame(mine, deleteButton(node(null, open("06:30", other), open("07:00", mine)).views(), "07:00", null))
+        assertSame(mine, deleteButton(node(null, node("07:00"), mine).views(), "07:00", null))
+        assertNull(deleteButton(node(null, node("06:30"), other).views(), "07:00", null))
     }
 
     @Test

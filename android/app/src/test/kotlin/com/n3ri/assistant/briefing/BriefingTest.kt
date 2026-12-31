@@ -2,6 +2,9 @@ package com.n3ri.assistant.briefing
 
 import com.n3ri.assistant.tools.ToolProblem
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -69,12 +72,53 @@ class BriefingTest {
         assertFalse(watch.removed("soon"))
     }
 
+    private val morning = ZonedDateTime.of(2026, 12, 31, 7, 0, 0, 0, ZoneId.of("Europe/Berlin"))
+
     @Test
-    fun `the script adds the messages`() {
+    fun `the script has the day, the weather, the appointments and the messages`() {
+        val day = LocalDate.of(2026, 12, 31).atStartOfDay(morning.zone)
+        val appointments = listOf(
+            Appointment("Zahnarzt", morning.withHour(14).withMinute(5), morning.withHour(15), false, "Praxis, Hauptstraße 1"),
+            Appointment("Schule", day, day.plusDays(1), true),
+            Appointment("Schon vorbei", morning.withHour(5), morning.withHour(6), false),
+            Appointment("Nachtschicht", morning.withHour(1), morning.withHour(8), false, "https://example.org/meet"),
+        )
         val messages = listOf(Message("Anna", "Anna", "Schau https://example.org/x an"), Message("Familie", "Ben", "Bis gleich"))
-        assertEquals("Es regnet.\nNeue WhatsApp-Nachrichten.\nAnna: Schau Link an\nBen in Familie: Bis gleich", script("Es regnet.", messages))
-        assertTrue(script(null, emptyList()).contains("kein Briefing angekommen"))
-        assertTrue(script("Text", null).contains("nicht lesen"))
+        assertEquals(
+            """
+            Guten Morgen. Heute ist Donnerstag, der 31. Dezember.
+            Es regnet.
+            Ganztägig: Schule.
+            Bis 8:00 Uhr: Nachtschicht.
+            Um 14:05 Uhr: Zahnarzt, Praxis.
+            Eine Aufgabe.
+            Neue WhatsApp-Nachrichten.
+            Anna: Schau Link an
+            Ben in Familie: Bis gleich
+            """.trimIndent(),
+            script(morning, "Es regnet.", appointments, "Eine Aufgabe.", messages),
+        )
+    }
+
+    @Test
+    fun `the script says what is missing`() {
+        val text = script(morning, null, null, null, null)
+        for (part in listOf("Wetter ist gerade nicht erreichbar", "Kalender kann ich nicht", "Benachrichtigungen kann ich nicht")) assertTrue(text.contains(part))
+        assertFalse(script(morning, "", emptyList(), null, emptyList()).contains("Wetter"))
+    }
+
+    @Test
+    fun `the weather becomes a sentence`() {
+        val answer = JSONObject(
+            """{"current":{"temperature_2m":-0.8,"weather_code":3},"daily":{"weather_code":[61],"temperature_2m_max":[4.4],
+            "temperature_2m_min":[-2.6],"precipitation_probability_max":[80]}}""",
+        )
+        assertEquals(
+            "In Musterstadt sind es gerade minus 1 Grad. Heute Regen, zwischen minus 3 und 4 Grad, Niederschlag mit 80 Prozent Wahrscheinlichkeit.",
+            Weather.spoken("Musterstadt", answer),
+        )
+        assertEquals(Place("Ort", 50.12, 8.57), Weather.place(JSONObject("""{"results":[{"name":"Ort","latitude":50.1234,"longitude":8.5678}]}""")))
+        assertEquals(null, Weather.place(JSONObject("{}")))
     }
 
     @Test

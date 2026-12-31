@@ -7,6 +7,7 @@ import android.provider.AlarmClock
 /** One row in the alarm list of Google Clock. [details] has the days and the label, as Google Clock shows them. */
 class AlarmRow<T>(val time: String, val details: List<String>, val switch: Seen<T>, val view: Seen<T>) {
     val on get() = switch.checked == true
+    fun fits(time: String, label: String?) = this.time == time && (label == null || details.any { it.contains(label, ignoreCase = true) })
     override fun toString() = (listOf(time) + details + if (on) "an" else "aus").joinToString()
 }
 
@@ -61,15 +62,15 @@ val alarmDelete = Tool(
 ) { (context, arguments) ->
     val time = parseTime(arguments.need("time")).toString()
     clock(context) {
-        val row = find(time, arguments.text("label"))
-        val before = rows(views()).size
-        fun button(views: List<View>) = views.firstOrNull { it.text?.let(DELETE::matches) == true }
-        val delete = button(row.view.all().toList()) ?: run {
+        val label = arguments.text("label")
+        val row = find(time, label)
+        fun button(views: List<View>) = deleteButton(views, time, label)
+        val delete = button(views()) ?: run {
             tap(row.view)
             await(find = ::button)
-        } ?: fail("Google Uhr zeigt keinen Knopf zum Löschen.")
+        } ?: fail("Google Uhr zeigt bei diesem Wecker keinen Knopf zum Löschen.")
         tap(delete)
-        await { views -> true.takeIf { rows(views).size < before && button(views) == null } }
+        await { views -> true.takeIf { views.isNotEmpty() && rows(views).none { it.fits(time, label) } && button(views) == null } }
             ?: fail("Es ist unklar, ob der Wecker um $time gelöscht ist.")
     }
     "Der Wecker um $time ist gelöscht."
@@ -104,7 +105,7 @@ private fun Screen.allRows() = walk { false }.also { rows ->
 }
 
 private fun Screen.find(time: String, label: String?): AlarmRow<android.view.accessibility.AccessibilityNodeInfo> {
-    fun fits(row: AlarmRow<*>) = row.time == time && (label == null || row.details.any { it.contains(label, ignoreCase = true) })
+    fun fits(row: AlarmRow<*>) = row.fits(time, label)
     val all = walk { false }
     val fitting = all.filter(::fits)
     if (fitting.isEmpty()) throw ToolProblem("Diesen Wecker gibt es nicht. Vorhanden: ${all.joinToString("; ").ifEmpty { "keiner" }}.")
@@ -117,15 +118,31 @@ private fun Screen.find(time: String, label: String?): AlarmRow<android.view.acc
     fail("Der Wecker um $time ist nicht mehr zu sehen.")
 }
 
+/** The times in [view]. The switch often repeats the time. It counts only if nothing else in [views] has one. */
+private fun <T> times(view: Seen<T>, views: List<Seen<T>>): List<String> {
+    val own = views.any { !it.isSwitch && it.text?.let(TIME::containsMatchIn) == true }
+    return view.all().filter { !own || !it.isSwitch }.mapNotNull { it.text?.let(TIME::find)?.value }.map { it.padStart(5, '0') }.distinct().toList()
+}
+
+/** Areas that belong to only one alarm. */
+private fun <T> areas(views: List<Seen<T>>) = views.filter { view -> times(view, views).size == 1 && view.all().count { it.isSwitch } == 1 }
+
+/** The button that deletes the alarm at [time]. Another alarm on the same screen can be open and show its own. */
+internal fun <T> deleteButton(views: List<Seen<T>>, time: String, label: String?): Seen<T>? {
+    fun Seen<T>.deletes() = text?.let(DELETE::matches) == true
+    val rows = rows(views)
+    // A page for one alarm has no list.
+    if (rows.isEmpty()) return views.filter { it.deletes() }.distinct().singleOrNull()?.takeIf { views.flatMap { times(it, views) }.distinct() == listOf(time) }
+    val row = rows.singleOrNull { it.fits(time, label) } ?: return null
+    return areas(views).filter { area -> area.all().any { it === row.view } }.firstNotNullOfOrNull { area -> area.all().firstOrNull { it.deletes() } }
+}
+
 /** A row is the smallest area that has one time and one switch. This does not depend on the IDs of Google Clock. */
 internal fun <T> rows(views: List<Seen<T>>): List<AlarmRow<T>> {
-    // The switch often repeats the time. It counts only if nothing else has one.
-    val own = views.any { !it.isSwitch && it.text?.let(TIME::containsMatchIn) == true }
-    fun times(view: Seen<T>) = view.all().filter { !own || !it.isSwitch }.mapNotNull { it.text?.let(TIME::find)?.value }.map { it.padStart(5, '0') }.distinct().toList()
-    val areas = views.filter { view -> times(view).size == 1 && view.all().count { it.isSwitch } == 1 }
+    val areas = areas(views)
     val inner = areas.filter { area -> areas.none { other -> other !== area && area.all().any { it === other } } }
     return inner.map { area ->
-        val time = times(area).single()
+        val time = times(area, views).single()
         val details = area.all().filter { !it.isSwitch }.mapNotNull { it.text }
             .map { it.replace(TIME, "").trim(' ', ',', '\n') }.filter { it.isNotEmpty() && !DELETE.matches(it) }.distinct().toList()
         AlarmRow(time, details, area.all().first { it.isSwitch }, area)

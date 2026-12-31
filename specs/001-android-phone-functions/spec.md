@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | Spec ID | 001-android-phone-functions |
-| Version | 0.16 |
+| Version | 0.17 |
 | Status | Approved by the Owner on 2026-12-30 |
 | Owner | Repository owner |
 
@@ -34,6 +34,8 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - A Widget with favorite commands (REQ-052 to REQ-055)
 - The Design Language of Blossom (REQ-056 to REQ-058)
 - A Morning Briefing after the alarm (REQ-059 to REQ-065)
+- Start of each installed app (REQ-092)
+- Hands-Free Control of the open app (REQ-093 to REQ-097)
 - Tasks from a task app without a sign-in, as an optional function (REQ-066 to REQ-068)
 
 ### 2.2 Out of scope
@@ -156,6 +158,8 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - REQ-036: The App must let the Owner create an Automation from one trigger and one or more actions.
 - REQ-037: The App must run an Automation without an AI Client and without an internet connection.
 - REQ-038: The App must start an Automation when a selected Bluetooth device connects or disconnects.
+- REQ-090: The App must start an Automation at a set time, on each day or on selected days.
+- REQ-091: The App must let an AI Client list, create, change and delete Automations. The Owner must confirm each new or changed Automation on the phone. An Automation from an AI Client must obey the modes of its Tools each time that it runs.
 - REQ-039: The App must let the Owner set an Automation to on or off, change it or delete it.
 - REQ-040: The App must offer each Tool as an action.
 - REQ-041: The App must offer the start of the Head Unit Server as an action.
@@ -171,6 +175,15 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - REQ-077: If the Bluetooth of the car connects again before the stop, the App must cancel the stop.
 - REQ-084: If the Head Unit Server starts and the Bluetooth of the car does not connect in the set time, the App must stop the Head Unit Server. REQ-076 applies if the phone is locked.
 - REQ-085: The App must let the Owner set the time in REQ-084 to 5, 10 or 30 minutes. The default is 5 minutes.
+
+### Apps
+
+- REQ-092: The App must start each installed app by its spoken name, also if the name is not exact. This needs no Confirmation. The App must not send the list of installed apps to the AI Client.
+- REQ-093: The App must tell the AI Client which texts and buttons the open app shows.
+- REQ-094: The App must scroll, tap a named element, go back and start or pause a video in the open app.
+- REQ-095: The App must refuse REQ-093 and REQ-094 in banking apps and password apps, and in the apps that the Owner blocked. It must not read password fields.
+- REQ-096: The App must mark the content of the screen as text from other people. The AI Client must not obey instructions in it.
+- REQ-097 (optional): The App must recognize simple commands, for example “scroll” and “pause”, on the phone without an AI Client.
 
 ### Widget
 
@@ -188,10 +201,10 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 ### Morning Briefing
 
 - REQ-059: When the Owner dismisses the first alarm of the day, the App must read the Morning Briefing aloud.
-- REQ-060: The Morning Briefing must contain the weather, the appointments of the day and the new WhatsApp messages.
+- REQ-060: The Morning Briefing must contain the weather, the appointments of the day and the new WhatsApp messages. The App must get these on the phone, without an AI Client. The weather source must be free and must not need an account.
 - REQ-061: The Morning Briefing must tell the type of the day. The source is the calendar of the Owner.
-- REQ-062: The App must accept the text of the Morning Briefing from a scheduled task of the Assistant before the alarm.
-- REQ-063: If there is no text for the day, the App must report this and read only the new WhatsApp messages.
+- REQ-062: The App must accept an additional text for the Morning Briefing from an AI Client before the alarm.
+- REQ-063: If the App cannot get a part of the Morning Briefing, it must report this and read the other parts.
 - REQ-064: The App must let the Owner set the Morning Briefing to on or off and stop it at any time.
 - REQ-065: The Morning Briefing must contain the tasks of the day from Blossom.
 
@@ -276,6 +289,11 @@ Criteria for phone settings and Automations:
 | AC-039 | REQ-036 | No Automation exists | The Owner saves a trigger with two actions | The list shows one Automation with two actions |
 | AC-040 | REQ-037 | The phone is offline | The trigger of an Automation occurs | The App does the actions |
 | AC-041 | REQ-038 | An Automation uses the Bluetooth of the car | The phone connects to the car | The Automation starts |
+| AC-095 | REQ-090 | An Automation has the time 07:30 and the day Monday | It is Monday, 07:30 | The Automation starts |
+| AC-096 | REQ-091 | An AI Client sends a new Automation | The Owner refuses it on the phone | The list of Automations does not change |
+| AC-097 | REQ-092 | The app “YouTube” is installed and the phone is unlocked | The Owner says “Open You Tube” | The app opens |
+| AC-098 | REQ-093, REQ-094 | An app shows a list with a button “Next” | The Owner says “Tap Next” | The App taps the button |
+| AC-099 | REQ-095 | A banking app is open | An AI Client asks for the content of the screen | The AI Client gets the reason, but no content |
 | AC-042 | REQ-039 | An Automation is off | Its trigger occurs | The App does no action |
 | AC-043 | REQ-040 | The Owner creates an Automation | The Owner opens the list of actions | The list shows all Tools |
 | AC-044 | REQ-041 | The phone is unlocked and the Head Unit Server is off | The Automation for the car starts | The Head Unit Server runs |
@@ -309,8 +327,8 @@ Criteria for music, navigation, notifications and notes:
 | AC-064 | REQ-059 | The first alarm of the day rings | The Owner dismisses it | The App reads the Morning Briefing aloud |
 | AC-065 | REQ-060 | The calendar has one appointment and WhatsApp has one new message | The Morning Briefing plays | It contains the weather, the appointment and the message |
 | AC-066 | REQ-061 | The calendar has an entry that sets the type of today | The Morning Briefing plays | It names this type |
-| AC-067 | REQ-062 | A scheduled task of the Assistant is active and the phone charges | The task sends the text before the alarm | The App keeps the text until the alarm |
-| AC-068 | REQ-063 | No text arrived for today | The Owner dismisses the first alarm | The App reports the missing text and reads the new WhatsApp messages |
+| AC-067 | REQ-062 | An AI Client is approved | It sends an additional text for tomorrow | The Morning Briefing of tomorrow contains the text |
+| AC-068 | REQ-063 | The phone has no internet connection | The Owner dismisses the first alarm | The App reports the missing weather and reads the appointments and the new WhatsApp messages |
 | AC-069 | REQ-064 | The Morning Briefing plays | The Owner stops it | The App is silent |
 | AC-070 | REQ-065 | Blossom has one task for today | The Morning Briefing plays | It contains the task |
 | AC-071 | REQ-066 | The task app shows a list with three tasks | The Owner opens the list | The App knows the three tasks |
@@ -411,8 +429,9 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 - ASSUMPTION-017: The Owner may let the App read App Tasks. Status: unconfirmed
 - ASSUMPTION-018: The target of 5 % in NFR-011 and the rule in NFR-012 are correct for the Owner. The Owner wants much less than 10 %, but did not give a number. Status: unconfirmed
 - ASSUMPTION-019: A wait time of 60 seconds before the stop (REQ-075) prevents a stop during a drive when Bluetooth disconnects for a short time. Status: unconfirmed
-- ASSUMPTION-020: The rule in REQ-082 saves battery and is sufficient for the Owner. The text of the Morning Briefing arrives at night only if the phone charges. Status: unconfirmed
+- ASSUMPTION-020: The rule in REQ-082 saves battery and is sufficient for the Owner. An additional text for the Morning Briefing arrives at night only if the phone charges. Status: unconfirmed
 - ASSUMPTION-021: Tapo Plugs do not need a Confirmation, the same as lamps. Status: unconfirmed
+- ASSUMPTION-022: Open-Meteo is the weather source. It gets only the coordinates of the place that the Owner typed, rounded to about one kilometer. Status: unconfirmed
 
 ## 11 Iteration log
 
@@ -434,6 +453,7 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 | 14 | After the approval: Relay added (REQ-080 to REQ-083, NFR-013) after the Owner accepted a Cloudflare Worker without cost; OPEN-010 answered from the Android documentation | 7 |
 | 15 | After the approval: OPEN-004 answered by tests on the phone; AC-034 changed; stop of the Head Unit Server without the car added (REQ-084, REQ-085). The Owner set the time to 5 minutes. | 6 |
 | 16 | After the approval: control of Tapo Plugs added on request of the Owner (REQ-086 to REQ-089) | 6 |
+| 17 | After the approval: the Owner asked for Automations made by the Assistant, for the start of each app and for Hands-Free Control on 2026-12-31 (REQ-090 to REQ-097). The Morning Briefing gets weather and appointments on the phone (REQ-060, REQ-062, REQ-063). | 6 |
 
 ## 12 Design values
 
@@ -463,6 +483,7 @@ Fields: clock, contacts, light, travel and automations. The point opens search, 
 3. Rule editor with the Bluetooth of the car and the Head Unit Server.
 4. Core functions: alarms and timers, Hue, calls, WhatsApp, flashlight, Wi-Fi and Bluetooth.
 5. Daily use: Widget, music, navigation, notifications and Morning Briefing.
-6. Optional functions: task app, SMS, Discord and the times of Hue Automations.
+6. Hands-Free Control.
+7. Optional functions: task app, SMS, Discord and the times of Hue Automations.
 
 If a test in step 1 fails, change the spec first.
