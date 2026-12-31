@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | Spec ID | 001-android-phone-functions |
-| Version | 0.14 |
+| Version | 0.15 |
 | Status | Approved by the Owner on 2026-12-30 |
 | Owner | Repository owner |
 
@@ -160,6 +160,8 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - REQ-075: The Automation for the car must stop the Head Unit Server when the Bluetooth of the car stays disconnected for 60 seconds.
 - REQ-076: If the phone is locked at the stop, the App must stop the Head Unit Server immediately after the next unlock.
 - REQ-077: If the Bluetooth of the car connects again before the stop, the App must cancel the stop.
+- REQ-084: If the Head Unit Server starts and the Bluetooth of the car does not connect in the set time, the App must stop the Head Unit Server. REQ-076 applies if the phone is locked.
+- REQ-085: The App must let the Owner set the time in REQ-084 to 5, 10 or 30 minutes. The default is 5 minutes.
 
 ### Widget
 
@@ -222,7 +224,7 @@ Each criterion tests the requirement in the same row.
 | AC-013 | REQ-012 | Two contacts “Max” exist | The Owner says “Call Max” | The App asks which contact to call |
 | AC-014 | REQ-013 | No contact “Tom” exists | The Owner says “Call Tom” | The App reports that it found no contact |
 | AC-015 | REQ-014 | The detection is on and the phone is unlocked | The Owner says the Wake Phrase | The Assistant listens |
-| AC-034 | REQ-014 | The detection is on and the phone is locked | The Owner says the Wake Phrase | The Claude app starts and asks for an unlock |
+| AC-034 | REQ-014 | The detection is on and the phone is locked | The Owner says the Wake Phrase | The Claude app starts. The Assistant listens only after an unlock |
 | AC-083 | REQ-078 | The detection is on, Extended Unlock keeps the phone unlocked and the lock screen shows | The Owner says the Wake Phrase | The Assistant listens and the Owner did not enter a PIN |
 | AC-084 | REQ-079 | The detection is on and the phone is locked | The Owner says the Wake Phrase | The phone stays locked until the Owner unlocks it |
 | AC-016 | REQ-015 | The detection is off | The Owner says the Wake Phrase | The Assistant does not start |
@@ -308,6 +310,8 @@ Criteria for music, navigation, notifications and notes:
 | AC-080 | REQ-075 | The phone is unlocked and the Head Unit Server runs | The Bluetooth of the car stays disconnected for 60 seconds | The Head Unit Server is off |
 | AC-081 | REQ-076 | The phone is locked, the Head Unit Server runs and the Bluetooth of the car is disconnected for more than 60 seconds | The Owner unlocks the phone | The Head Unit Server is off |
 | AC-082 | REQ-077 | The Head Unit Server runs | The Bluetooth of the car disconnects and connects again after 30 seconds | The Head Unit Server continues to run |
+| AC-089 | REQ-084 | The phone is unlocked, the time is 5 minutes and the car is not connected | The Owner starts the Head Unit Server and waits 5 minutes | The Head Unit Server is off |
+| AC-090 | REQ-085 | The App is new on the phone | The Owner opens the setting for the time | The setting shows 5 minutes and offers 5, 10 and 30 minutes |
 
 ## 7 Non-functional requirements
 
@@ -352,6 +356,7 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 - OPEN-007: The Owner can add a connector in the Claude plan. Answer of the Owner on 2026-12-30.
 - OPEN-014: Android probably does not block the access to the task app. Answer of the Owner on 2026-12-30.
 - OPEN-010: The App does not use app functions of Google Clock. Android gives the necessary permission only to authorized system assistants. REQ-002 to REQ-005, REQ-008 and REQ-009 need screen control and probably an unlocked phone. Source: the Android documentation, 2026-12-30.
+- OPEN-004: On a locked phone, the Wake Phrase opens the Claude app, but the Assistant does not listen before an unlock. This is the result of one test. If Extended Unlock keeps the phone unlocked, the App closes the lock screen without a PIN and the Assistant starts. Source: tests on a phone, 2026-12-31.
 - OPEN-008: A rule editor is sufficient. It is part of the first version, also for the Head Unit Server. Answer of the Owner on 2026-12-30.
 - OPEN-016: Shizuku is not part of the App. Answer of the Owner on 2026-12-30. This answer replaces an earlier answer of the same day.
 - OPEN-009: The App cannot start the Head Unit Server on a locked phone. Two similar projects report this; it is not tested on the phone of the Owner. The Owner accepts a short unlock in the car. Answer of the Owner on 2026-12-30.
@@ -359,7 +364,6 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 
 ### Open
 
-- OPEN-004: [NEEDS CLARIFICATION: Can the App start the Assistant without a PIN when Extended Unlock keeps the phone unlocked?] Reason it matters: REQ-078 depends on it. First test results: On the unlocked phone, the Wake Phrase starts the Assistant. On the lock screen, the Claude app asks for an unlock.
 - OPEN-006: [NEEDS CLARIFICATION: Can Claude use an own connector in voice mode on the phone?] Reason it matters: without this, voice control does not work. A first test on a locked phone was positive, but independent proof is missing.
 - OPEN-011: [NEEDS CLARIFICATION: Can a different app start a named title in YouTube Music?] Reason it matters: REQ-045 depends on it.
 - OPEN-012: [NEEDS CLARIFICATION: Can a scheduled task of the Assistant use the connector of the App without a question to the Owner?] Reason it matters: REQ-062 depends on it.
@@ -408,6 +412,7 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 | 12 | Head Unit Server runs only with the Bluetooth of the car; early start and Shizuku withdrawn; stop action added. The Owner approved the spec. The open markers are tests on the phone. | 8 |
 | 13 | After the approval: test results for the Wake Phrase added; AC-034 changed; REQ-078 and REQ-079 added. The Owner approved the test of REQ-078 on 2026-12-30. | 8 |
 | 14 | After the approval: Relay added (REQ-080 to REQ-083, NFR-013) after the Owner accepted a Cloudflare Worker without cost; OPEN-010 answered from the Android documentation | 7 |
+| 15 | After the approval: OPEN-004 answered by tests on the phone; AC-034 changed; stop of the Head Unit Server without the car added (REQ-084, REQ-085). The Owner set the time to 5 minutes. | 6 |
 
 ## 12 Design values
 
