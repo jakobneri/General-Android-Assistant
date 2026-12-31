@@ -17,10 +17,13 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 
-class HueRoom(val name: String, val group: String, val id: String)
+class HueRoom(val name: String, val group: String, val id: String, val lamps: Set<String> = emptySet())
 class HueLamp(val name: String, val id: String, val on: Boolean, val brightness: Double?)
 class HueScene(val name: String, val id: String, val room: String)
 class HueRule(val name: String, val id: String, val on: Boolean)
+
+/** An entertainment area that a program such as Hue Sync controls at the moment. */
+class HueStream(val name: String, val id: String)
 
 /** Everything on the bridge that the app uses. */
 class HueHome(data: JSONArray) {
@@ -32,7 +35,10 @@ class HueHome(data: JSONArray) {
 
     val rooms = (of("room") + of("zone")).mapNotNull { room ->
         val group = room.optJSONArray("services")?.objects()?.find { it.getString("rtype") == "grouped_light" } ?: return@mapNotNull null
-        HueRoom(room.name(), group.getString("rid"), room.getString("id"))
+        // A room contains devices, a zone contains lamps.
+        val children = room.optJSONArray("children")?.objects().orEmpty().map { it.getString("rid") }.toSet()
+        val inside = of("light").filter { it.getString("id") in children || it.optJSONObject("owner")?.optString("rid") in children }
+        HueRoom(room.name(), group.getString("rid"), room.getString("id"), inside.map { it.getString("id") }.toSet())
     }
     val lamps = of("light").map {
         HueLamp(it.name(), it.getString("id"), it.getJSONObject("on").getBoolean("on"), it.optJSONObject("dimming")?.getDouble("brightness"))
@@ -42,6 +48,13 @@ class HueHome(data: JSONArray) {
         HueScene(scene.name(), scene.getString("id"), rooms.find { it.id == group }?.name.orEmpty())
     }
     val rules = of("behavior_instance").map { HueRule(it.name().ifEmpty { "Ohne Namen" }, it.getString("id"), it.getBoolean("enabled")) }
+
+    private val activeAreas = of("entertainment_configuration").filter { it.optString("status") == "active" }
+    val streams = activeAreas.map { HueStream(it.name().ifEmpty { "Ohne Namen" }, it.getString("id")) }
+
+    /** Lamps that follow a stream. The bridge accepts other commands for them, but the light does not change. */
+    val streamed: Set<String> = of("light").filter { it.optString("mode") == "streaming" }.map { it.getString("id") }.toSet() +
+        activeAreas.flatMap { it.optJSONArray("light_services")?.objects().orEmpty().map { lamp -> lamp.getString("rid") } }
 
     /** The group with all lamps. */
     val everything = of("bridge_home").firstOrNull()?.optJSONArray("services")?.objects()
@@ -53,6 +66,12 @@ class HueHome(data: JSONArray) {
             "${lamp.name} (${state(lamp.on)}${lamp.brightness?.takeIf { lamp.on }?.let { ", ${it.toInt()} %" }.orEmpty()})"
         })
         appendLine("Szenen: " + scenes.groupBy { it.room }.entries.joinToString("; ") { (room, all) -> "$room: ${all.joinToString { it.name }}" })
+        if (streams.isNotEmpty() || streamed.isNotEmpty()) {
+            appendLine(
+                "Hue Entertainment, zum Beispiel Hue Sync, steuert gerade: " +
+                    lamps.filter { it.id in streamed }.joinToString { it.name }.ifEmpty { streams.joinToString { it.name } },
+            )
+        }
         append("Automatisierungen: " + rules.joinToString { "${it.name} (${state(it.on)})" }.ifEmpty { "keine" })
     }
 

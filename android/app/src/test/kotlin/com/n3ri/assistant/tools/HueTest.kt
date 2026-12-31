@@ -113,4 +113,42 @@ class HueTest {
         assertThrows(ToolProblem::class.java) { lightChange(JSONObject()) }
         assertThrows(ToolProblem::class.java) { xyOf("blau") }
     }
+
+    @Test
+    fun `a step makes lamps brighter or darker without switching them on`() {
+        val change = lightChange(JSONObject("""{"brightness_change":-20}"""))
+        assertEquals(setOf("dimming_delta"), change.keys().asSequence().toSet())
+        assertEquals("down", change.getJSONObject("dimming_delta").getString("action"))
+        assertEquals(20, change.getJSONObject("dimming_delta").getInt("brightness_delta"))
+        assertThrows(ToolProblem::class.java) { lightChange(JSONObject("""{"brightness_change":5,"brightness":40}""")) }
+        assertThrows(ToolProblem::class.java) { lightChange(JSONObject("""{"brightness_change":0}""")) }
+    }
+
+    @Test
+    fun `lamps in a stream give the reason instead of a success`() {
+        val area = """{"type":"entertainment_configuration","id":"e1","metadata":{"name":"TV"},"status":"%s",
+            "light_services":[{"rid":"l1","rtype":"light"}]}"""
+        fun home(status: String) = HueHome(JSONArray(HOME).put(JSONObject(area.format(status))))
+        val busy = home("active")
+        assertEquals("TV", busy.streams.single().name)
+        assertTrue(busy.describe().contains("steuert gerade: Decke"))
+        assertTrue(assertThrows(ToolProblem::class.java) { streamNote(busy, setOf("l1")) }.message!!.contains("Decke"))
+        assertTrue(streamNote(busy, setOf("l1", "l2")).contains("Ohne Wirkung bei Decke"))
+        assertEquals("", streamNote(busy, setOf("l2")))
+        assertEquals("", streamNote(home("inactive"), setOf("l1")))
+    }
+
+    @Test
+    fun `a room knows its lamps through their devices`() {
+        val home = HueHome(
+            JSONArray(
+                """[{"type":"room","id":"r","metadata":{"name":"Bad"},"children":[{"rid":"d1","rtype":"device"}],
+                "services":[{"rid":"g","rtype":"grouped_light"}]},
+                {"type":"light","id":"l1","owner":{"rid":"d1","rtype":"device"},"mode":"streaming","metadata":{"name":"Spiegel"},"on":{"on":true}},
+                {"type":"light","id":"l2","owner":{"rid":"d2","rtype":"device"},"mode":"normal","metadata":{"name":"Flur"},"on":{"on":true}}]""",
+            ),
+        )
+        assertEquals(setOf("l1"), home.rooms.single().lamps)
+        assertEquals(setOf("l1"), home.streamed)
+    }
 }
