@@ -43,6 +43,8 @@ npx wrangler login
 npx wrangler deploy
 ```
 
+Ohne Rechner geht es im Cloudflare-Dashboard: unter „Workers & Pages“ das Repo verbinden, Name `assistant-relay`, Pfad `/relay`, Deploy-Befehl `npx wrangler deploy`, Preview builds aus. Dann rollt jeder Push auf `main` den Worker neu aus.
+
 Die ausgegebene Adresse (`assistant-relay.….workers.dev`) in der App unter „Claude“ eintragen. Die App zeigt danach die Adresse für Claude, die dort als eigener Connector hinzukommt.
 
 Test der Vermittlung: `npm test`
