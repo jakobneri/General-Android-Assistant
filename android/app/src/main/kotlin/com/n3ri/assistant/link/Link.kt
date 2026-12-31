@@ -45,7 +45,7 @@ class Link private constructor(private val context: Context) {
         ) { yes -> decide(signIn.id, yes) }
         Questions.ask(context, question, Access.SIGN_IN_MS)
     }
-    private val tools = PhoneTools(context, settings, log)
+    val tools = PhoneTools(context, settings, log)
     private var socket: RelaySocket? = null
     private var tries = 0
     private val connectAgain = Runnable { follow() }

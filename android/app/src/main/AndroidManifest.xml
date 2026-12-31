@@ -107,6 +107,32 @@
         </service>
 
         <receiver
+            android:name=".routine.Routines$Receiver"
+            android:exported="false" />
+
+        <!-- Protected broadcasts: only the system can send them. -->
+        <receiver
+            android:name=".routine.Routines$BluetoothTrigger"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+                <action android:name="android.bluetooth.device.action.ACL_DISCONNECTED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".routine.RoutineWidget"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/routine_widget" />
+        </receiver>
+
+        <receiver
             android:name=".link.Questions$Receiver"
             android:exported="false" />
 

@@ -51,6 +51,36 @@
     <string name="mode_ask">Fragen</string>
     <string name="mode_allow">Erlauben</string>
 
+    <string name="field_routines">Abläufe</string>
+    <string name="routines_hint">Ein Ablauf macht eine oder mehrere Sachen, auf Tippen, im Widget oder wenn sich ein Bluetooth-Gerät meldet. Claude und Internet braucht er dafür nicht.</string>
+    <string name="routine_new">Neuer Ablauf</string>
+    <string name="routine_name">Name</string>
+    <string name="routine_run">Ausführen</string>
+    <string name="routine_edit">Bearbeiten</string>
+    <string name="routine_save">Speichern</string>
+    <string name="routine_delete">Löschen</string>
+    <string name="routine_cancel">Abbrechen</string>
+    <string name="routine_up">Nach oben</string>
+    <string name="routine_trigger">Auslöser</string>
+    <string name="trigger_none">Nur Tippen</string>
+    <string name="trigger_on">Gerät verbindet sich</string>
+    <string name="trigger_off">Gerät trennt sich</string>
+    <string name="trigger_no_devices">Erlaube unter „Auto“ zuerst die Bluetooth-Geräte.</string>
+    <string name="trigger_on_text">Wenn sich %1$s verbindet</string>
+    <string name="trigger_off_text">Wenn sich %1$s trennt</string>
+    <string name="routine_paused">%1$s (aus)</string>
+    <string name="routine_actions">Das passiert</string>
+    <string name="action_add">Hinzufügen</string>
+    <string name="action_choose">Noch etwas</string>
+    <string name="optional">egal</string>
+    <string name="routine_widget">Im Widget</string>
+    <string name="yes">Ja</string>
+    <string name="no">Nein</string>
+    <string name="again">Nochmal</string>
+    <string name="channel_routines">Abläufe</string>
+    <string name="widget_name">Abläufe</string>
+    <string name="widget_empty">Lege in der App unter „Abläufe“ etwas an.</string>
+
     <string name="calls">Aufrufe</string>
     <string name="calls_none">Noch keine. Die Liste bleibt 30 Tage auf dem Handy.</string>
 </resources>

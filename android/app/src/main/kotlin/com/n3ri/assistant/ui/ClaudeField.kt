@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
@@ -210,27 +211,37 @@ private fun RelayAddress(link: Link) {
     }
     Big(stringResource(R.string.relay))
     Words(stringResource(R.string.relay_hint))
+    Input(input, stringResource(R.string.relay_example), KeyboardType.Uri) { save() }
+    if (wrong && host == null) Words(stringResource(R.string.relay_wrong))
+    if (input.text.toString() != link.settings.host) Pill(stringResource(R.string.link_start)) { save() }
+}
+
+@Composable
+internal fun Input(state: TextFieldState, example: String, type: KeyboardType = KeyboardType.Text, onDone: () -> Unit = {}) {
     val ink = LocalInk.current
     BasicTextField(
-        input,
+        state,
         Modifier.fillMaxWidth(),
         textStyle = Body.copy(color = ink),
         lineLimits = TextFieldLineLimits.SingleLine,
         cursorBrush = SolidColor(ink),
-        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-        onKeyboardAction = { save() },
+        keyboardOptions = KeyboardOptions(
+            autoCorrectEnabled = type == KeyboardType.Text, keyboardType = type, imeAction = ImeAction.Done,
+        ),
+        onKeyboardAction = {
+            it()
+            onDone()
+        },
         decorator = { field ->
             Box(
                 Modifier.fillMaxWidth().background(ink.copy(alpha = 0.12f)).heightIn(min = 48.dp).padding(horizontal = 15.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                if (input.text.isEmpty()) Words(stringResource(R.string.relay_example), Modifier.alpha(0.6f))
+                if (state.text.isEmpty()) Words(example, Modifier.alpha(0.6f))
                 field()
             }
         },
     )
-    if (wrong && host == null) Words(stringResource(R.string.relay_wrong))
-    if (input.text.toString() != link.settings.host) Pill(stringResource(R.string.link_start)) { save() }
 }
 
 private fun format(millis: Long, pattern: String): String =

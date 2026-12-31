@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A widget cannot use the fonts of the app, so the headings are in the bold system font. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/field"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:autoSizeMaxTextSize="36sp"
+    android:autoSizeMinTextSize="14sp"
+    android:autoSizeTextType="uniform"
+    android:gravity="center_vertical"
+    android:letterSpacing="-0.036"
+    android:maxLines="1"
+    android:minHeight="48dp"
+    android:paddingHorizontal="18dp"
+    android:textStyle="bold" />

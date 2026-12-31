@@ -21,7 +21,7 @@ val TOOLS: List<Tool> = listOf(
     alarmCreate, alarmNext, alarmList, alarmSet, alarmDelete, timerStart,
     callStart, notificationsRead, messageReply, whatsappDraft,
     hueList, hueLightSet, hueSceneStart, hueAutomationSet,
-    flashlightSet, wifiSet, bluetoothSet,
+    flashlightSet, wifiSet, bluetoothSet, headUnitSet,
     musicControl, musicPlay, volumeSet, navigationStart,
 )
 
@@ -33,34 +33,37 @@ class PhoneTools(
 ) : ToolBox {
     override fun list() = JSONArray(TOOLS.filter { settings.mode(it) != Mode.OFF }.map(Tool::toJson))
 
-    override fun call(client: Grant, name: String, arguments: JSONObject): Answer {
+    override fun call(client: Grant, name: String, arguments: JSONObject) = perform(client.name, name, arguments, trusted = false)
+
+    /** [trusted]: the owner started this in the app, the widget or an automation. Calls and messages still ask. */
+    fun perform(who: String, name: String, arguments: JSONObject, trusted: Boolean): Answer {
         val answer = try {
-            Answer(run(client, name, arguments))
+            Answer(run(who, name, arguments, trusted))
         } catch (problem: ToolProblem) {
             Answer(problem.message.orEmpty(), failed = true)
         } catch (error: Exception) {
             Answer("Unerwarteter Fehler: ${error.javaClass.simpleName}", failed = true)
         }
-        log.add(CallEntry(System.currentTimeMillis(), client.name, name.take(60), answer.text, answer.failed))
+        log.add(CallEntry(System.currentTimeMillis(), who, name.take(60), answer.text, answer.failed))
         return answer
     }
 
-    private fun run(client: Grant, name: String, arguments: JSONObject): String {
+    private fun run(who: String, name: String, arguments: JSONObject, trusted: Boolean): String {
         val tool = TOOLS.find { it.name == name } ?: throw ToolProblem("Diese Funktion gibt es nicht.")
-        when (settings.mode(tool)) {
+        if (!trusted) when (settings.mode(tool)) {
             Mode.OFF -> throw ToolProblem("„${tool.title}“ ist in der App ausgeschaltet.")
             Mode.ASK -> if (!tool.alwaysAsks) {
-                confirm(client, tool, arguments.keys().asSequence().joinToString("\n") { "$it: ${arguments.get(it)}" })
+                confirm(who, tool, arguments.keys().asSequence().joinToString("\n") { "$it: ${arguments.get(it)}" })
             }
             Mode.ALLOW -> Unit
         }
-        return tool.run(ToolCall(context, arguments) { confirm(client, tool, it) })
+        return tool.run(ToolCall(context, arguments) { confirm(who, tool, it) })
     }
 
-    private fun confirm(client: Grant, tool: Tool, details: String) {
+    private fun confirm(who: String, tool: Tool, details: String) {
         val answer = CompletableFuture<Boolean>()
         val question = Question(
-            Secrets.random(8), context.getString(R.string.confirm_title, client.name, tool.title), details, answer::complete,
+            Secrets.random(8), context.getString(R.string.confirm_title, who, tool.title), details, answer::complete,
         )
         Questions.ask(context, question, CONFIRM_MS)
         val yes = try {
