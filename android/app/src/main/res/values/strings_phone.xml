@@ -2,21 +2,19 @@
 <resources>
     <string name="field_claude">Claude</string>
 
-    <string name="link_off">Die Handysteuerung ist aus.</string>
+    <string name="link_off">Claude kommt nicht ans Handy.</string>
     <string name="link_connecting">Verbindet sich.</string>
-    <string name="link_connected">Verbunden. Freigegebene KI-Programme können das Handy steuern.</string>
+    <string name="link_connected">Verbunden, solange der Bildschirm an ist oder das Handy lädt.</string>
     <string name="link_sleeping">Getrennt, bis der Bildschirm wieder angeht.</string>
     <string name="link_failed">%1$s. Die App versucht es weiter.</string>
-    <string name="link_hint">Die Verbindung steht, solange der Bildschirm an ist oder das Handy lädt. Zwei Minuten nach dem Ausschalten trennt sie sich.</string>
     <string name="link_start">Einschalten</string>
-    <string name="link_stop">Ausschalten</string>
 
     <string name="relay">Vermittlung</string>
     <string name="relay_hint">Adresse deines Cloudflare Workers. Er reicht Anfragen nur durch und speichert nichts.</string>
     <string name="relay_example">assistant-relay.name.workers.dev</string>
     <string name="relay_wrong">Das ist keine Adresse.</string>
     <string name="connector">Adresse für Claude</string>
-    <string name="connector_hint">In Claude als eigenen Connector eintragen. Eine neue Anmeldung geht nur, nachdem du sie hier zugelassen hast. Danach fragt das Handy noch einmal nach.</string>
+    <string name="connector_hint">In Claude als eigenen Connector eintragen</string>
     <string name="sign_in_allow">Anmeldung zulassen</string>
     <string name="sign_in_open">Bis %1$s Uhr kann sich ein KI-Programm anmelden.</string>
     <string name="copy">Kopieren</string>
@@ -36,17 +34,16 @@
     <string name="blocked_add">%1$s sperren</string>
     <string name="blocked_remove">%1$s freigeben</string>
 
-    <string name="clients">Freigegeben</string>
-    <string name="clients_none">Noch kein KI-Programm.</string>
+    <string name="clients">Zugriff haben</string>
+    <string name="clients_none">Noch kein KI-Programm</string>
     <string name="client">%1$s über %2$s, seit %3$s</string>
     <string name="remove">Entfernen</string>
 
     <string name="reader_name">Assistant: Benachrichtigungen</string>
-    <string name="permissions">Rechte</string>
     <string name="need_calls">Anrufe und Kontakte</string>
-    <string name="need_network">Hue Bridge und Steckdosen im WLAN</string>
+    <string name="need_network">Geräte im WLAN</string>
     <string name="need_reader">Benachrichtigungen</string>
-    <string name="need_reader_hint">Für WhatsApp und YouTube Music. Claude bekommt nur Benachrichtigungen der Apps, die du hier auswählst:</string>
+    <string name="need_reader_hint">Claude bekommt nur Benachrichtigungen der Apps, die du hier auswählst.</string>
 
     <string name="hue">Philips Hue</string>
     <string name="hue_missing">Noch nicht verbunden. Das Handy muss im selben WLAN sein wie die Bridge.</string>
@@ -72,14 +69,13 @@
     <string name="mode_allow">Erlauben</string>
 
     <string name="field_routines">Abläufe</string>
-    <string name="routines_hint">Ein Ablauf macht eine oder mehrere Sachen, auf Tippen, im Widget, zu einer Uhrzeit oder wenn sich ein Bluetooth-Gerät meldet. Claude kann ihn für dich anlegen, zum Laufen braucht er Claude und Internet nicht.</string>
+    <string name="routines_hint">Ein Ablauf startet per Tippen, im Widget, zu einer Uhrzeit oder wenn sich ein Bluetooth-Gerät meldet. Claude kann ihn für dich anlegen. Zum Laufen braucht er weder Claude noch Internet.</string>
     <string name="routine_new">Neuer Ablauf</string>
     <string name="routine_name">Name</string>
     <string name="routine_run">Ausführen</string>
     <string name="routine_edit">Bearbeiten</string>
     <string name="routine_save">Speichern</string>
     <string name="routine_delete">Löschen</string>
-    <string name="routine_cancel">Abbrechen</string>
     <string name="routine_up">Nach oben</string>
     <string name="routine_trigger">Auslöser</string>
     <string name="trigger_none">Nur Tippen</string>
@@ -92,29 +88,125 @@
     <string name="routine_paused">%1$s (aus)</string>
     <string name="routine_actions">Das passiert</string>
     <string name="action_add">Hinzufügen</string>
-    <string name="action_choose">Noch etwas</string>
+    <string name="action_choose">Noch etwas hinzufügen:</string>
     <string name="optional">egal</string>
     <string name="routine_widget">Im Widget</string>
-    <string name="yes">Ja</string>
-    <string name="no">Nein</string>
     <string name="again">Nochmal</string>
     <string name="channel_routines">Abläufe</string>
     <string name="widget_name">Abläufe</string>
     <string name="widget_empty">Lege in der App unter „Abläufe“ etwas an.</string>
 
     <string name="field_briefing">Briefing</string>
-    <string name="briefing_hint">Schaltest du den ersten Wecker des Tages in Google Uhr aus, liest das Handy Wetter, Termine und neue WhatsApp-Nachrichten vor, so laut wie der Wecker. Claude kann etwas ergänzen, zum Beispiel Aufgaben.</string>
+    <string name="briefing_hint">Liest nach dem ersten Wecker des Tages Wetter, Termine und neue WhatsApp-Nachrichten vor, so laut wie der Wecker.</string>
     <string name="briefing_try">Jetzt vorlesen</string>
-    <string name="briefing_extra">Dazu von Claude:</string>
+    <string name="briefing_extra">Von Claude für %1$s</string>
     <string name="place">Ort fürs Wetter</string>
-    <string name="place_none">Noch kein Ort, das Briefing kommt ohne Wetter.</string>
+    <string name="place_none">Noch kein Ort, also ohne Wetter</string>
     <string name="place_example">Stadt oder Ort</string>
     <string name="place_unknown">Diesen Ort gibt es nicht.</string>
     <string name="place_offline">Der Wetterdienst Open-Meteo ist nicht erreichbar.</string>
     <string name="calendars">Kalender</string>
-    <string name="calendar_access">Zugriff auf Kalender</string>
     <string name="briefing_tap_to_stop">Tippen beendet das Vorlesen.</string>
 
-    <string name="calls">Aufrufe</string>
-    <string name="calls_none">Noch keine. Die Liste bleibt 30 Tage auf dem Handy.</string>
+    <string name="calls">Claude</string>
+    <string name="calls_none">Noch nichts. Die Liste bleibt 30 Tage auf dem Handy.</string>
+
+    <string name="more">Mehr</string>
+    <string name="back">Zurück</string>
+    <string name="fold_open">aufgeklappt</string>
+    <string name="fold_closed">zugeklappt</string>
+    <string name="more_tools">Was Claude darf</string>
+    <string name="more_tools_state">Funktionen, Benachrichtigungen, gesperrte Apps</string>
+    <string name="more_connection">Verbindung</string>
+    <string name="more_wake">Hey Claude</string>
+    <string name="more_wake_state">Empfindlichkeit, Start, Akku</string>
+    <string name="more_devices">Licht und Steckdosen</string>
+    <string name="more_rights">Rechte</string>
+    <string name="more_log">Protokoll</string>
+    <string name="more_log_state">Was Claude und die App getan haben</string>
+    <string name="devices_none">Noch nichts verbunden</string>
+
+    <string name="link">Handysteuerung</string>
+    <string name="link_new">Noch nicht eingerichtet</string>
+    <string name="link_setup">Einrichten</string>
+    <string name="link_setup_hint">Damit Claude das Handy steuern kann, braucht die App einmal die Adresse deiner Vermittlung.</string>
+    <string name="status_link_off">Handysteuerung aus</string>
+    <string name="status_link_on">Verbunden</string>
+    <string name="status_link_sleeping">Getrennt bis zum Entsperren</string>
+    <string name="status_link_failed">Keine Verbindung</string>
+    <string name="sign_in_hint">Ein neues KI-Programm kommt nur herein, nachdem du es hier zugelassen hast. Danach fragt das Handy noch einmal nach.</string>
+    <string name="calls_last">Zuletzt</string>
+    <string name="calls_all">Alles ansehen</string>
+
+    <string name="rights_all">Alle erteilt</string>
+    <string name="rights_granted">Erteilt</string>
+    <plurals name="rights_missing">
+        <item quantity="one">%1$d fehlt</item>
+        <item quantity="other">%1$d fehlen</item>
+    </plurals>
+    <string name="need_calls_use">Ruft an und findet Kontakte.</string>
+    <string name="need_network_use">Schaltet Hue und Tapo-Steckdosen.</string>
+    <string name="need_reader_use">Liest WhatsApp vor, steuert Musik und erkennt den Wecker.</string>
+    <string name="calendars_use">Nennt im Briefing deine Termine.</string>
+
+    <string name="group_clock">Wecker und Timer</string>
+    <string name="group_people">Anrufe und Nachrichten</string>
+    <string name="group_home">Licht und Steckdosen</string>
+    <string name="group_media">Musik und Navigation</string>
+    <string name="group_phone">Handy und Apps</string>
+    <string name="group_screen">Bildschirm bedienen</string>
+    <string name="group_routines">Abläufe und Briefing</string>
+    <string name="all_allow">Alles erlaubt</string>
+    <string name="all_ask">Fragt immer</string>
+    <string name="all_off">Alles aus</string>
+    <string name="some_allow">%1$d erlaubt</string>
+    <string name="some_ask">%1$d mit Rückfrage</string>
+    <string name="some_off">%1$d aus</string>
+    <string name="readable">Benachrichtigungen lesen</string>
+    <plurals name="apps">
+        <item quantity="one">%1$d App</item>
+        <item quantity="other">%1$d Apps</item>
+    </plurals>
+    <string name="blocked_always">Banken und Passwörter</string>
+    <string name="blocked_more">dazu %1$d weitere</string>
+
+    <string name="routines_none">Noch keine</string>
+    <string name="routine_on">Eingeschaltet</string>
+    <string name="routine_on_hint">Der Auslöser startet den Ablauf.</string>
+    <string name="action_first">Was soll passieren?</string>
+    <string name="action_other">Andere Aktion</string>
+
+    <string name="briefing_switch">Morgens vorlesen</string>
+    <string name="briefing_no_alarm">An, kein Wecker gestellt</string>
+    <string name="briefing_next">An, nächster Wecker %1$s</string>
+    <string name="calendars_none">Keiner gewählt</string>
+
+    <!-- find_…: other names for the search. They do not show. -->
+    <string name="search">Suche</string>
+    <string name="search_example">Was suchst du?</string>
+    <string name="search_hint">Zum Beispiel Akku, Lampe, WhatsApp oder WLAN.</string>
+    <string name="search_none">Nichts gefunden. Versuch ein anderes Wort.</string>
+    <string name="search_field">Startbildschirm</string>
+    <string name="find_link">Verbindung einschalten ausschalten MCP fernsteuern</string>
+    <string name="find_wake">Aktivierungswort Hotword Mikrofon lauschen zuhören Sprache</string>
+    <string name="find_routines">Automatisierung Automation Routine Widget wenn dann</string>
+    <string name="find_briefing">Morgen Wecker vorlesen Zusammenfassung Nachrichten</string>
+    <string name="find_place">Stadt Wetter Standort</string>
+    <string name="find_calendars">Termine Google Kalender</string>
+    <string name="find_car">Android Auto Headunit Server Fahren</string>
+    <string name="find_choose_car">Bluetooth Gerät koppeln Headunit</string>
+    <string name="find_without_car">Server stoppen Minuten Headunit Zeit</string>
+    <string name="find_tools">erlauben fragen verbieten sperren Funktion Werkzeug Freigabe</string>
+    <string name="find_readable">WhatsApp Nachrichten Mitteilungen lesen vorlesen Apps</string>
+    <string name="find_blocked">Bank Passwort sperren verbieten SMS</string>
+    <string name="find_clients">Anmeldung zulassen anmelden KI Programm Zugriff entfernen</string>
+    <string name="find_connector">Connector MCP URL kopieren Link</string>
+    <string name="find_relay">Cloudflare Worker Server Adresse Relay</string>
+    <string name="find_sensitivity">Erkennung streng locker Fehlalarm Mikrofon</string>
+    <string name="find_method">Assistent aufrufen Standard Sperrbildschirm testen</string>
+    <string name="find_notice">Mitteilung ausblenden Lauschen</string>
+    <string name="find_battery">Batterie Strom messen Messung</string>
+    <string name="find_hue">Licht Lampe Bridge verbinden trennen</string>
+    <string name="find_plugs">Steckdose TP-Link verbinden trennen Anmeldung</string>
+    <string name="find_rights">Berechtigung erlauben Zugriff Android</string>
 </resources>

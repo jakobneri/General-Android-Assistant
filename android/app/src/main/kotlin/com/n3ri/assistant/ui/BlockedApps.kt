@@ -25,7 +25,6 @@ internal fun BlockedApps() {
     var found by remember { mutableStateOf<List<App>?>(null) }
     val search = { found = findApps(installedApps(context), typed.text.toString()).distinctBy { it.packageName }.take(5) }
 
-    Big(stringResource(R.string.blocked))
     Words(stringResource(R.string.blocked_hint))
     Pills {
         for (app in blocked.apps.sortedBy { context.appName(it).lowercase() }) {
