@@ -28,7 +28,8 @@ val TOOLS: List<Tool> = listOf(
     hueList, hueLightSet, hueSceneStart, hueAutomationSet, hueStreamingStop,
     plugList, plugSet,
     flashlightSet, wifiSet, bluetoothSet, headUnitSet,
-    musicControl, musicPlay, volumeSet, navigationStart, appStart, briefingSet,
+    musicControl, musicPlay, volumeSet, navigationStart, appStart, mediaControl, briefingSet,
+    screenRead, screenTap, screenScroll, screenBack,
     routineList, routineSave, routineSet, routineDelete,
 )
 

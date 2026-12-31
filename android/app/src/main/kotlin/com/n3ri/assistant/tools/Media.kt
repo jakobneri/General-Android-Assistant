@@ -53,6 +53,38 @@ val musicControl = Tool(
     "${if (isPlaying(player)) "Es läuft" else "Angehalten ist"}: ${title(player) ?: "unbekannter Titel"}."
 }
 
+val mediaControl = Tool(
+    name = "media_control",
+    title = "Video und Ton steuern",
+    description = "Startet oder stoppt das Video oder den Ton der App, die zuletzt etwas abgespielt hat, zum Beispiel YouTube oder Netflix. " +
+        "Für YouTube Music gibt es music_control.",
+    parameters = parameters(
+        "action" to parameter("string", "Was passieren soll. forward und rewind springen ein Stück")
+            .put("enum", JSONArray(listOf("play", "pause", "next", "previous", "forward", "rewind"))),
+    ),
+    required = listOf("action"),
+) { (context, arguments) ->
+    val player = players(context).firstOrNull() ?: throw ToolProblem("Gerade spielt keine App etwas ab. Bei einem neuen Video hilft screen_tap.")
+    val app = context.appName(player.packageName)
+    val controls = player.transportControls
+    val action = arguments.need("action")
+    when (action) {
+        "play" -> controls.play()
+        "pause" -> controls.pause()
+        "next" -> controls.skipToNext()
+        "previous" -> controls.skipToPrevious()
+        "forward" -> controls.fastForward()
+        "rewind" -> controls.rewind()
+        else -> throw ToolProblem("Möglich sind play, pause, next, previous, forward und rewind.")
+    }
+    if (action == "play" || action == "pause") {
+        if (!waitUntil(3_000) { isPlaying(player) == (action == "play") }) throw ToolProblem("$app hat nicht reagiert.")
+        if (action == "play") "$app spielt." else "$app ist angehalten."
+    } else {
+        "Der Befehl ist an $app übergeben."
+    }
+}
+
 val musicPlay = Tool(
     name = "music_play",
     title = "Titel abspielen",
@@ -118,11 +150,12 @@ val navigationStart = Tool(
 }
 
 /** Android gives the players only to apps with access to the notifications. */
-private fun player(context: Context): MediaController? {
+private fun player(context: Context) = players(context).find { it.packageName == YOUTUBE_MUSIC }
+
+private fun players(context: Context): List<MediaController> {
     if (NotificationReader.instance == null) throw ToolProblem("In der App „Assistant“ fehlt der Zugriff auf Benachrichtigungen, den die Musiksteuerung braucht.")
     return context.getSystemService(MediaSessionManager::class.java)
         .getActiveSessions(NotificationReader.component(context))
-        .find { it.packageName == YOUTUBE_MUSIC }
 }
 
 private fun isPlaying(player: MediaController) =

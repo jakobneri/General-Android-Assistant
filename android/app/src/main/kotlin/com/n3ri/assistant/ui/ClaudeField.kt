@@ -109,6 +109,7 @@ internal fun ClaudeField(refresh: Int) {
 
     HueBridgeState()
     PlugState()
+    BlockedApps()
 
     Big(stringResource(R.string.clients))
     if (settings.grants.isEmpty()) Words(stringResource(R.string.clients_none))
