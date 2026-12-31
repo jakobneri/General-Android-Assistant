@@ -151,6 +151,14 @@ private fun CarField(store: Store, refresh: Int, askBluetooth: () -> Unit) {
         Words(stringResource(R.string.server_hint))
     }
     Choice(
+        stringResource(R.string.without_car),
+        listOf(5, 10, 30).map { it to stringResource(R.string.minutes, it) },
+        store.minutesWithoutCar,
+    ) {
+        store.minutesWithoutCar = it
+        control?.followCarRule()
+    }
+    Choice(
         stringResource(R.string.open_headunit),
         listOf(true to stringResource(R.string.on), false to stringResource(R.string.off)),
         store.openHeadunit,

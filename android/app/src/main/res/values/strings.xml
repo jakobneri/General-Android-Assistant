@@ -37,6 +37,8 @@
     <string name="car_rule">Verbindet sich %1$s, startet der Headunit-Server. 60 Sekunden nach dem Trennen geht er wieder aus. Beides braucht ein entsperrtes Handy.</string>
     <string name="car_connected">Verbunden</string>
     <string name="car_disconnected">Nicht verbunden</string>
+    <string name="without_car">Ohne Auto stoppen nach</string>
+    <string name="minutes">%1$d Minuten</string>
     <string name="server_on">Server an</string>
     <string name="server_off">Server aus</string>
     <string name="server_start">Server starten</string>

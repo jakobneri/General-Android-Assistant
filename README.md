@@ -2,7 +2,7 @@
 
 Android-App, die Handyfunktionen per MCP an Claude und andere KI-Modelle gibt.
 
-Stand: Testversion 0.2.0 mit Aktivierungswort, Headunit-Server von Android Auto und den ersten Handyfunktionen für Claude (Wecker, Timer, Taschenlampe).
+Stand: Testversion 0.2.1 mit Aktivierungswort, Headunit-Server von Android Auto und den ersten Handyfunktionen für Claude (Wecker, Timer, Taschenlampe).
 
 - Spec (freigegeben): [specs/001-android-phone-functions/spec.md](specs/001-android-phone-functions/spec.md)
 - App: `android/`, Kotlin und Jetpack Compose, ein Modul `app`
@@ -42,7 +42,7 @@ Test der Vermittlung: `npm test`
 ## Testversion
 
 - **Hey Claude** (`wake/`): Ein Vordergrunddienst hört über das Mikrofon mit. Das Sprachmodell läuft nur, wenn es lauter ist als der Hintergrund. Nach der Erkennung gibt die App das Mikrofon frei und ruft den Standard-Assistenten so auf wie Android beim langen Druck auf Ein/Aus (`SearchManager.launchAssist`, nicht im öffentlichen SDK). Ersatzwege sind `Activity.showAssist` und das Antippen des Sprachmodus in der Claude-App. Der Ton bleibt auf dem Handy.
-- **Auto** (`car/`): Verbindet sich das gewählte Bluetooth-Gerät, startet die Bedienungshilfe den Headunit-Server über das Entwicklermenü von Android Auto. 60 Sekunden nach dem Trennen stoppt sie ihn. Beides braucht ein entsperrtes Handy.
+- **Auto** (`car/`): Verbindet sich das gewählte Bluetooth-Gerät, startet die Bedienungshilfe den Headunit-Server über das Entwicklermenü von Android Auto. 60 Sekunden nach dem Trennen stoppt sie ihn. Ein Server, der ohne Auto läuft, stoppt nach 5 Minuten (einstellbar). Beides braucht ein entsperrtes Handy.
 - **Akku** (`battery/`): Lauschen und Pause wechseln sich alle 30 Minuten ab. Der Unterschied im Verbrauch ergibt den Anteil am Tag.
 - **Protokoll**: bleibt auf dem Handy, bis man es teilt.
 
@@ -55,7 +55,7 @@ Play Protect kann die APK blockieren, wenn man sie aus Browser, Messenger oder D
 Die Installation vom PC gehört nicht zu den Quellen, die Google dafür nennt. Am Handy „USB-Debugging“ einschalten, per USB verbinden und mit den Android Platform Tools ausführen:
 
 ```bash
-adb install -r assistant-0.2.0-debug.apk
+adb install -r assistant-0.2.1-debug.apk
 ```
 
 ## Bauen

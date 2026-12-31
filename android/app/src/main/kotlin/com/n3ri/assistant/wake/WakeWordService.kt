@@ -19,6 +19,7 @@ import android.os.BatteryManager
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.Process
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -134,8 +135,8 @@ class WakeWordService : Service() {
             if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                 return fail("Die Mikrofon-Berechtigung fehlt")
             }
+            Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
             var record: AudioRecord? = null
-            var heard = false
             try {
                 Detector(assets, store.sensitivity).use { detector ->
                     val bytes = maxOf(
@@ -148,11 +149,23 @@ class WakeWordService : Service() {
                         MediaRecorder.AudioSource.VOICE_RECOGNITION, Detector.SAMPLE_RATE,
                         AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bytes,
                     ).also { it.startRecording() }
-                    val pcm = ShortArray(SpeechGate.BLOCK_SAMPLES)
-                    while (active && !heard) {
-                        val count = record.read(pcm, 0, pcm.size)
+                    val pcm = ShortArray(SpeechGate.CLOSED_BLOCK)
+                    var loudAt = 0L
+                    while (active) {
+                        val count = record.read(pcm, 0, detector.nextBlock)
                         if (count < 0) error("AudioRecord $count")
-                        if (count > 0) heard = detector.accept(FloatArray(count) { pcm[it] / 32768f })
+                        if (count == 0) continue
+                        val readAt = SystemClock.elapsedRealtime()
+                        val heard = detector.accept(FloatArray(count) { pcm[it] / 32768f })
+                        if (detector.isLoud) loudAt = readAt
+                        if (heard && active) {
+                            // The signal and the free microphone come first, the model closes after that.
+                            WakeActivity.vibrate(this@WakeWordService)
+                            record.release()
+                            val delay = SystemClock.elapsedRealtime() - loudAt
+                            main.post { if (worker === this) onHeard("„Hey Claude“ erkannt $delay ms nach dem letzten Ton") }
+                            break
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -160,7 +173,6 @@ class WakeWordService : Service() {
             } finally {
                 record?.release()
             }
-            if (heard && active) main.post { if (worker === this) onHeard("„Hey Claude“ erkannt") }
         }
 
         private fun fail(reason: String) {
@@ -176,6 +188,7 @@ class WakeWordService : Service() {
     private fun test() {
         if (handover != null) return
         stopListening()
+        WakeActivity.vibrate(this)
         onHeard("Test ohne Sprache")
     }
 
@@ -192,9 +205,7 @@ class WakeWordService : Service() {
         restartSegment()
         PhoneControlService.instance?.watchClaude()
         val inUse = !locked && getSystemService(android.os.PowerManager::class.java).isInteractive
-        if (inUse && Store.of(this).startMethod == StartMethod.ASSIST && PowerButtonAssist.launch(this)) {
-            WakeActivity.vibrate(this)
-        } else {
+        if (!inUse || Store.of(this).startMethod != StartMethod.ASSIST || !PowerButtonAssist.launch(this)) {
             // The accessibility service gives the app the right to open a screen from the background.
             val source: Context = PhoneControlService.instance ?: this
             source.startActivity(WakeActivity.intent(this))

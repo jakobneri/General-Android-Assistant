@@ -87,7 +87,7 @@ class PhoneControlService : AccessibilityService() {
     fun followCarRule() {
         main.removeCallbacks(followLater)
         if (job != null) return
-        when (val step = CarRule.next(store.car, isUnlocked(), System.currentTimeMillis())) {
+        when (val step = CarRule.next(store.car, isUnlocked(), System.currentTimeMillis(), store.minutesWithoutCar * 60_000L)) {
             CarStep.Start -> runServer(ServerCommand.START, byRule = true)
             CarStep.Stop -> runServer(ServerCommand.STOP, byRule = true)
             CarStep.AskUnlock -> Notices.askUnlock(this)
@@ -97,13 +97,16 @@ class PhoneControlService : AccessibilityService() {
     }
 
     fun runServer(command: ServerCommand, byRule: Boolean = false) {
-        if (job != null) return
+        if (job != null) {
+            EventLog.add(this, "Server-Befehl ${command.name} übersprungen, ein anderer läuft noch")
+            return
+        }
         val settings = SETTINGS_ACTIONS
             .map { Intent(it).setPackage(ANDROID_AUTO).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
             .firstOrNull { it.resolveActivity(packageManager) != null }
         if (settings == null) return serverFailed("Die Einstellungen von Android Auto sind nicht erreichbar")
         Notices.clearCar(this)
-        EventLog.add(this, "Server ${if (command == ServerCommand.START) "starten" else "stoppen"}${if (byRule) " (Auto-Bluetooth)" else ""}")
+        EventLog.add(this, "Server ${if (command == ServerCommand.START) "starten" else "stoppen"}${if (byRule) " (automatisch)" else ""}")
         startActivity(settings)
         start(ServerJob(command, byRule))
     }
@@ -140,6 +143,7 @@ class PhoneControlService : AccessibilityService() {
             val on = run.command == ServerCommand.START
             store.car = store.car.copy(
                 serverOn = on,
+                startedAt = if (on) System.currentTimeMillis() else 0,
                 disconnectedAt = if (on) store.car.disconnectedAt else 0,
                 hold = !on && !byRule,
             )

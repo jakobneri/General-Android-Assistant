@@ -9,7 +9,7 @@ import java.time.format.DateTimeFormatter
 /** Test log. It stays on the phone until the owner shares it. Newest entry first. */
 object EventLog {
     private const val MAX_LINES = 400
-    private val time = DateTimeFormatter.ofPattern("dd.MM. HH:mm:ss")
+    private val time = DateTimeFormatter.ofPattern("dd.MM. HH:mm:ss.SSS")
     private var loaded = false
     val lines = mutableStateListOf<String>()
 
