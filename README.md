@@ -9,6 +9,10 @@ Stand: Testversion 0.7.0 mit Aktivierungswort, Headunit-Server von Android Auto 
 - Vermittlung: `relay/`, ein kleiner Cloudflare Worker ohne Speicher
 - Regeln für die Arbeit mit Claude: [CLAUDE.md](CLAUDE.md)
 
+## Oberfläche
+
+Der Startbildschirm hat vier Farbfelder für den Alltag, jedes mit seinem aktuellen Stand: Claude, Abläufe, Briefing und Auto. Ein Tipp öffnet ein Feld über den ganzen Bildschirm. Alles, was man nur einmal einstellt, liegt hinter dem Punkt „Mehr“: Was Claude darf, Verbindung, Hey Claude, Licht und Steckdosen, Rechte und Protokoll. Der Code liegt in `ui/`.
+
 ## Handysteuerung
 
 Claude läuft in der Cloud und erreicht ein Handy nicht direkt. Deshalb hält die App eine Verbindung nach außen zur Vermittlung (`relay/`), und die reicht Anfragen durch:
@@ -49,7 +53,7 @@ npx wrangler deploy
 
 Ohne Rechner geht es im Cloudflare-Dashboard: unter „Workers & Pages“ das Repo verbinden, Name `assistant-relay`, Pfad `/relay`, Deploy-Befehl `npx wrangler deploy`, Preview builds aus. Dann rollt jeder Push auf `main` den Worker neu aus.
 
-Die ausgegebene Adresse (`assistant-relay.….workers.dev`) in der App unter „Claude“ eintragen. Die App zeigt danach die Adresse für Claude, die dort als eigener Connector hinzukommt.
+Die ausgegebene Adresse (`assistant-relay.….workers.dev`) in der App unter „Mehr“, „Verbindung“ eintragen. Die App zeigt danach die Adresse für Claude, die dort als eigener Connector hinzukommt.
 
 **Nur für ein Handy:** Ohne weitere Einstellung nimmt die Vermittlung jedes Handy an, das die App nutzt. Damit sie nur dem eigenen dient, im Cloudflare-Dashboard beim Worker unter „Settings“, „Variables and Secrets“ ein Secret `PHONE_ID` anlegen und als Wert die Adresse einfügen, die die App für Claude zeigt. Nach einer Neuinstallation der App ändert sich die Adresse, dann auch das Secret ändern.
 

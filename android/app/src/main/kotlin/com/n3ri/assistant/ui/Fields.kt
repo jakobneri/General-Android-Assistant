@@ -1,173 +1,234 @@
 package com.n3ri.assistant.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.lerp
+import kotlin.math.hypot
 
 private val Curve = CubicBezierEasing(0.25f, 1f, 0.5f, 1f)
 private const val OPEN_MS = 640
+private const val POINT_MS = 420
+private const val TEXT_MS = 160
 
-class Field(val name: String, val color: Color, val content: @Composable ColumnScope.() -> Unit)
+/** The text comes when the fields are almost in position. */
+private const val TEXT_WAIT_MS = 220
+private val POINT = 76.dp
+private val POINT_FROM_EDGE = 50.dp
+private val BACK = 56.dp
 
-val LocalInk = compositionLocalOf { Color.Black }
+/** A weight of 0 is not allowed. */
+private const val CLOSED = 0.0001f
+
+/** A color field: its [name] and [status] on the start screen, its [content] when it is open. */
+class Field(val name: String, val color: Color, val status: String, val content: @Composable ColumnScope.() -> Unit)
+
+/** The page behind the point. */
+class Page(val name: String, val color: Color, val content: @Composable ColumnScope.() -> Unit)
 
 /**
- * Color fields fill the screen. A tap anywhere on a field opens it and makes the others small.
- * An open field closes only by its name, so that a tap between its buttons does nothing.
+ * The start screen: color fields fill the screen, the point sits on the edge between the last two.
+ * An open field or the page behind the point fills the whole screen. Then the point is the way back.
  */
 @Composable
-fun Fields(fields: List<Field>, open: Int?, onOpen: (Int?) -> Unit) {
+fun Fields(
+    fields: List<Field>,
+    open: Int?,
+    page: Page?,
+    point: Color,
+    pointName: String,
+    backName: String,
+    onOpen: (Int) -> Unit,
+    onPoint: () -> Unit,
+    onBack: () -> Unit,
+) {
     val insets = WindowInsets.safeDrawing.asPaddingValues()
-    Column(Modifier.fillMaxSize()) {
-        fields.forEachIndexed { index, field ->
-            val share by animateFloatAsState(
-                when (open) {
-                    null -> 1f
-                    index -> OPEN_SHARE
-                    else -> CLOSED_SHARE
-                },
-                tween(OPEN_MS, easing = Curve),
-                label = "share",
-            )
-            val isOpen = open == index
-            val toggle = Modifier.clickable(role = Role.Button) { onOpen(if (isOpen) null else index) }
-            val whole = if (isOpen) Modifier else toggle
-            if (index == 0) Edge(field.color, insets.calculateTopPadding())
-            CompositionLocalProvider(LocalInk provides textOn(field.color)) {
-                Column(
-                    Modifier
-                        .weight(share)
-                        .fillMaxWidth()
-                        .clipToBounds()
-                        .background(field.color)
-                        .then(whole),
-                ) {
+    val top = insets.calculateTopPadding()
+    val bottom = insets.calculateBottomPadding()
+    BackHandler(enabled = open != null || page != null, onBack = onBack)
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Half of the seam between the last two fields, measured from the bottom.
+        val seam = bottom + (maxHeight - top - bottom) / fields.size
+        val nameSize = if (maxHeight - top - bottom < 110.dp * fields.size) 32.dp else 56.dp
+        val covered by animateFloatAsState(if (page != null) 1f else 0f, tween(OPEN_MS, easing = Curve), label = "page")
+
+        if (covered < 1f) {
+            Column(Modifier.fillMaxSize()) {
+                fields.forEachIndexed { index, field ->
+                    ColorField(field, nameSize, index == 0, index == fields.lastIndex, top, bottom, open?.let { it == index }) { onOpen(index) }
+                }
+            }
+        }
+        val shown = remember { arrayOfNulls<Page>(1) }.also { if (page != null) it[0] = page }[0]
+        if (covered > 0f && shown != null) {
+            OpenPage(shown, top, bottom, Modifier.revealed(seam) { covered })
+        }
+        Point(open != null || page != null, seam, bottom, point, pointName, backName, onPoint)
+    }
+}
+
+/** [open] is null on the start screen. */
+@Composable
+private fun ColumnScope.ColorField(
+    field: Field, nameSize: Dp, first: Boolean, last: Boolean, top: Dp, bottom: Dp, open: Boolean?, onOpen: () -> Unit,
+) {
+    val share by animateFloatAsState(if (open == false) 0f else 1f, tween(OPEN_MS, easing = Curve), label = "share")
+    val whole by animateFloatAsState(if (open == true) 1f else 0f, tween(OPEN_MS, easing = Curve), label = "whole")
+    val isOpen = open == true
+    if (share == 0f) return
+    // The color behind a system bar is no part of the field, so all fields have the same room.
+    if (first) Spacer(Modifier.fillMaxWidth().height(top * share).background(field.color))
+    CompositionLocalProvider(LocalInk provides textOn(field.color)) {
+        val scroll = key(isOpen) { rememberScrollState() }
+        Column(
+            Modifier
+                .weight(share.coerceAtLeast(CLOSED))
+                .fillMaxWidth()
+                .clipToBounds()
+                .background(field.color)
+                .then(if (isOpen) Modifier else Modifier.clickable(role = Role.Button, onClick = onOpen))
+                .padding(top = if (first) 0.dp else top * whole)
+                .then(if (isOpen) Modifier.verticalScroll(scroll) else Modifier),
+        ) {
+            Name(field.name, nameSize)
+            if (isOpen) {
+                Content(bottom, field.content)
+            } else if (open == null) {
+                Late {
                     BasicText(
-                        field.name,
-                        Modifier
-                            .fillMaxWidth()
-                            .then(if (isOpen) toggle else Modifier)
-                            .heightIn(min = 48.dp)
-                            .padding(horizontal = 18.dp, vertical = 8.dp)
-                            .semantics { heading() },
-                        style = Heading.copy(color = LocalInk.current, fontSize = if (open == null) 56.sp else 36.sp),
-                        maxLines = 1,
+                        field.status,
+                        Modifier.padding(start = 18.dp, end = POINT + 18.dp),
+                        style = Body.copy(color = LocalInk.current),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    if (isOpen) {
-                        Column(
-                            Modifier
-                                .fillMaxSize()
-                                .verticalScroll(rememberScrollState())
-                                .padding(PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 24.dp)),
-                            verticalArrangement = Arrangement.spacedBy(15.dp),
-                            content = field.content,
-                        )
-                    }
-                }
-            }
-            if (index == fields.lastIndex) Edge(field.color, insets.calculateBottomPadding())
-        }
-    }
-}
-
-/** Color behind a system bar. It is no part of the field, so a small field keeps room for its name. */
-@Composable
-private fun Edge(color: Color, height: Dp) = Spacer(Modifier.fillMaxWidth().height(height).background(color))
-
-private const val OPEN_SHARE = 9f
-private const val CLOSED_SHARE = 1f
-
-@Composable
-fun Words(text: String, modifier: Modifier = Modifier) =
-    BasicText(text, modifier, style = Body.copy(color = LocalInk.current))
-
-@Composable
-fun Big(text: String) = BasicText(text, style = Heading.copy(color = LocalInk.current, fontSize = 28.sp))
-
-/** Round button. [filled] marks the main action or the active choice. */
-@Composable
-fun Pill(text: String, filled: Boolean = true, onClick: () -> Unit) {
-    val ink = LocalInk.current
-    val paper = if (ink == Color.Black) Color.White else Color.Black
-    Row(
-        Modifier
-            .clip(CircleShape)
-            .background(if (filled) ink else ink.copy(alpha = 0.12f))
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 20.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BasicText(text, style = Body.copy(color = if (filled) paper else ink))
-    }
-}
-
-@Composable
-fun Pills(content: @Composable () -> Unit) = FlowRow(
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
-    verticalArrangement = Arrangement.spacedBy(8.dp),
-) { content() }
-
-@Composable
-fun <T> Choice(title: String, options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Big(title)
-        Pills {
-            for ((value, label) in options) {
-                Row(Modifier.semantics { selected = value == chosen }) {
-                    Pill(label, filled = value == chosen) { onChoose(value) }
                 }
             }
         }
     }
+    if (last) Spacer(Modifier.fillMaxWidth().height(bottom * (share - whole).coerceAtLeast(0f)).background(field.color))
 }
 
-/** One permission or setting with its state and, if it is missing, the way to it. */
 @Composable
-fun Need(label: String, state: String, action: String?, onAction: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Words("$label: $state", Modifier.weight(1f))
-        if (action != null) Pill(action, onClick = onAction)
+private fun OpenPage(page: Page, top: Dp, bottom: Dp, modifier: Modifier) =
+    CompositionLocalProvider(LocalInk provides textOn(page.color)) {
+        // The empty pointer input keeps taps away from the fields below.
+        Box(modifier.fillMaxSize().background(page.color).pointerInput(Unit) {}.padding(top = top)) {
+            key(page.name) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    Name(page.name, 44.dp)
+                    Content(bottom, page.content)
+                }
+            }
+        }
+    }
+
+@Composable
+private fun Name(text: String, size: Dp) = BasicText(
+    text,
+    Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 8.dp).semantics { heading() },
+    // Not in sp: the name is large already and must fit into its field.
+    style = Heading.copy(color = LocalInk.current, fontSize = with(LocalDensity.current) { size.toSp() }),
+)
+
+@Composable
+private fun Content(bottom: Dp, content: @Composable ColumnScope.() -> Unit) = Late {
+    Column(
+        Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = bottom + BACK + 40.dp),
+        verticalArrangement = Arrangement.spacedBy(15.dp),
+        content = content,
+    )
+}
+
+/** Fades its content in after a short wait. */
+@Composable
+private fun Late(content: @Composable () -> Unit) {
+    val alpha = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { alpha.animateTo(1f, tween(TEXT_MS, TEXT_WAIT_MS)) }
+    Box(Modifier.graphicsLayer { this.alpha = alpha.value }) { content() }
+}
+
+/** Shows the content in a circle that grows out of the point. */
+private fun Modifier.revealed(seam: Dp, share: () -> Float) = drawWithContent {
+    val part = share()
+    if (part >= 1f) return@drawWithContent drawContent()
+    val center = Offset(size.width - POINT_FROM_EDGE.toPx(), size.height - seam.toPx())
+    val radius = hypot(center.x, maxOf(center.y, size.height - center.y)) * part
+    clipPath(Path().apply { addOval(Rect(center, radius)) }) { this@drawWithContent.drawContent() }
+}
+
+@Composable
+private fun Point(isBack: Boolean, seam: Dp, bottom: Dp, color: Color, name: String, backName: String, onPoint: () -> Unit) {
+    val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val moved by animateFloatAsState(if (isBack) 1f else 0f, tween(POINT_MS, easing = Curve), label = "point")
+    val height = lerp(POINT, BACK, moved)
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
+        Box(
+            Modifier
+                .padding(
+                    end = lerp(POINT_FROM_EDGE - POINT / 2, 18.dp, moved),
+                    bottom = lerp((seam - POINT / 2).coerceAtLeast(0.dp), bottom + 16.dp, moved),
+                )
+                .clip(CircleShape)
+                .background(color)
+                // The same way as the back gesture, so that an open editor closes first.
+                .clickable(role = Role.Button) { if (isBack) back?.onBackPressed() else onPoint() }
+                .heightIn(min = height)
+                .widthIn(min = height)
+                .padding(horizontal = lerp(8.dp, 24.dp, moved)),
+            contentAlignment = Alignment.Center,
+        ) {
+            BasicText(if (isBack) backName else name, style = Body.copy(color = textOn(color)), maxLines = 1)
+        }
     }
 }

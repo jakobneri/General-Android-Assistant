@@ -23,6 +23,9 @@ val FIELD_COLORS = listOf(
     FieldColors(day = Color(0xFFB4C3D0), evening = Color(0xFF33485A)),
 )
 
+/** The point is dark on day colors and light on evening colors. */
+val POINT_COLOR = FieldColors(day = Color(0xFF0A0A0A), evening = Color(0xFFF4F1EA))
+
 /** Black or white, whichever has the higher contrast on [field]. */
 fun textOn(field: Color): Color {
     val luminance = field.luminance()

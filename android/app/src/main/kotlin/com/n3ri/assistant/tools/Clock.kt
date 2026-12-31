@@ -116,7 +116,7 @@ private fun awaitAlarm(context: Context, before: ZonedDateTime?, expected: Zoned
     return Proof.MISSING
 }
 
-private fun nextAlarm(context: Context): ZonedDateTime? =
+internal fun nextAlarm(context: Context): ZonedDateTime? =
     context.getSystemService(AlarmManager::class.java).nextAlarmClock
         ?.let { Instant.ofEpochMilli(it.triggerTime).atZone(ZoneId.systemDefault()) }
 
