@@ -2,6 +2,7 @@ package com.n3ri.assistant.ui
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -40,6 +41,12 @@ internal enum class More(val label: Int) {
     LOG(R.string.more_log),
 }
 
+/** The numbers of the fields, from top to bottom. */
+internal const val CLAUDE = 0
+internal const val ROUTINES = 1
+internal const val BRIEFING = 2
+internal const val CAR = 3
+
 /** The start screen with one field for each daily use, and the point for the rest. */
 @Composable
 fun MainScreen(refresh: Int) {
@@ -49,6 +56,8 @@ fun MainScreen(refresh: Int) {
     var open by rememberSaveable { mutableStateOf<Int?>(null) }
     var inMore by rememberSaveable { mutableStateOf(false) }
     var more by rememberSaveable { mutableStateOf<More?>(null) }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var target by remember { mutableStateOf<Target?>(null) }
     val go = { page: More ->
         inMore = true
         more = page
@@ -58,6 +67,16 @@ fun MainScreen(refresh: Int) {
     val page = when {
         // A question must not hide behind anything.
         question != null -> Page(question.title, color(4)) { key(question.id) { Answer(question) } }
+        searching -> Page(stringResource(R.string.search), color(4), fromSearch = true) {
+            SearchPage { entry ->
+                searching = false
+                open = entry.place.field
+                more = entry.place.page
+                inMore = more != null
+                // A field must have its full size before it can scroll.
+                target = Target(entry.title, entry.place.fold, if (open != null) FIELD_MS else 50)
+            }
+        }
         !inMore -> null
         else -> when (val shown = more) {
             null -> Page(stringResource(R.string.more), color(4)) { MorePage(context) { more = it } }
@@ -74,7 +93,7 @@ fun MainScreen(refresh: Int) {
         }
     }
 
-    Fields(
+    CompositionLocalProvider(LocalTarget provides target) { Fields(
         listOf(
             Field(stringResource(R.string.field_claude), color(0), claudeStatus(context)) { ClaudeField(refresh, go) },
             Field(stringResource(R.string.field_routines), color(1), routineStatus(context)) { RoutineField(refresh) },
@@ -86,12 +105,16 @@ fun MainScreen(refresh: Int) {
         point = if (evening) POINT_COLOR.evening else POINT_COLOR.day,
         pointName = stringResource(R.string.more),
         backName = stringResource(R.string.back),
+        searchName = stringResource(R.string.search),
+        onSearch = if (question != null || searching) null else ({ searching = true }),
         onOpen = { open = it },
         onPoint = { inMore = true },
         onBack = {
+            target = null
             when {
                 // No answer is no yes: the question ends like a refused one.
                 question != null -> Questions.answer(context, question.id, false)
+                searching -> searching = false
                 more != null && open == null -> more = null
                 // A field led here, so the way back leads to the field.
                 inMore -> {
@@ -101,7 +124,7 @@ fun MainScreen(refresh: Int) {
                 else -> open = null
             }
         },
-    )
+    ) }
 }
 
 @Composable

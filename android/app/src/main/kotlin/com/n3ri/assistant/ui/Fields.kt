@@ -48,6 +48,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -57,6 +58,7 @@ import kotlin.math.hypot
 
 private val Curve = CubicBezierEasing(0.25f, 1f, 0.5f, 1f)
 private const val OPEN_MS = 640
+internal const val FIELD_MS = OPEN_MS.toLong()
 private const val POINT_MS = 420
 private const val TEXT_MS = 160
 
@@ -66,18 +68,22 @@ private val POINT = 76.dp
 private val POINT_FROM_EDGE = 50.dp
 private val BACK = 56.dp
 
+/** The search button and the space beside it. */
+private val SEARCH = 112.dp
+
 /** A weight of 0 is not allowed. */
 private const val CLOSED = 0.0001f
 
 /** A color field: its [name] and [status] on the start screen, its [content] when it is open. */
 class Field(val name: String, val color: Color, val status: String, val content: @Composable ColumnScope.() -> Unit)
 
-/** The page behind the point. */
-class Page(val name: String, val color: Color, val content: @Composable ColumnScope.() -> Unit)
+/** A page over the fields. It grows out of the point, or out of the search button if [fromSearch]. */
+class Page(val name: String, val color: Color, val fromSearch: Boolean = false, val content: @Composable ColumnScope.() -> Unit)
 
 /**
  * The start screen: color fields fill the screen, the point sits on the edge between the last two.
- * An open field or the page behind the point fills the whole screen. Then the point is the way back.
+ * An open field or a page fills the whole screen. Then the point is the way back.
+ * The search button is always at the same place, except while [onSearch] is null.
  */
 @Composable
 fun Fields(
@@ -87,6 +93,8 @@ fun Fields(
     point: Color,
     pointName: String,
     backName: String,
+    searchName: String,
+    onSearch: (() -> Unit)?,
     onOpen: (Int) -> Unit,
     onPoint: () -> Unit,
     onBack: () -> Unit,
@@ -94,7 +102,7 @@ fun Fields(
     val insets = WindowInsets.safeDrawing.asPaddingValues()
     val top = insets.calculateTopPadding()
     val bottom = insets.calculateBottomPadding()
-    BackHandler(enabled = open != null || page != null, onBack = onBack)
+    BackHandler(enabled = open != null, onBack = onBack)
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Half of the seam between the last two fields, measured from the bottom.
@@ -102,8 +110,9 @@ fun Fields(
         val nameSize = if (maxHeight - top - bottom < 110.dp * fields.size) 32.dp else 56.dp
         val covered by animateFloatAsState(if (page != null) 1f else 0f, tween(OPEN_MS, easing = Curve), label = "page")
 
-        if (covered < 1f) {
-            Column(Modifier.fillMaxSize()) {
+        // An open field stays, because it can have a draft.
+        if (covered < 1f || open != null) {
+            Column(Modifier.fillMaxSize().then(if (page != null) Modifier.semantics { hideFromAccessibility() } else Modifier)) {
                 fields.forEachIndexed { index, field ->
                     ColorField(field, nameSize, index == 0, index == fields.lastIndex, top, bottom, open?.let { it == index }) { onOpen(index) }
                 }
@@ -111,9 +120,18 @@ fun Fields(
         }
         val shown = remember { arrayOfNulls<Page>(1) }.also { if (page != null) it[0] = page }[0]
         if (covered > 0f && shown != null) {
-            OpenPage(shown, top, bottom, Modifier.revealed(seam) { covered })
+            // After the handlers of the fields, so that the page closes before a draft below it.
+            BackHandler(enabled = page != null, onBack = onBack)
+            val up = if (shown.fromSearch) bottom + 16.dp + BACK / 2 else seam
+            OpenPage(shown, top, bottom, Modifier.revealed(up) { covered })
         }
-        Point(open != null || page != null, seam, bottom, point, pointName, backName, onPoint)
+        val searchWidth = SEARCH.takeIf { onSearch != null } ?: 0.dp
+        Point(open != null || page != null, seam, bottom, 18.dp + searchWidth, point, pointName, backName, onPoint)
+        if (onSearch != null) {
+            Box(Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = bottom + 16.dp)) {
+                RoundButton(searchName, point, BACK, 24.dp, onSearch)
+            }
+        }
     }
 }
 
@@ -147,7 +165,7 @@ private fun ColumnScope.ColorField(
                 Late {
                     BasicText(
                         field.status,
-                        Modifier.padding(start = 18.dp, end = POINT + 18.dp),
+                        Modifier.padding(start = 18.dp, end = SEARCH + 18.dp),
                         style = Body.copy(color = LocalInk.current),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -208,27 +226,33 @@ private fun Modifier.revealed(seam: Dp, share: () -> Float) = drawWithContent {
 }
 
 @Composable
-private fun Point(isBack: Boolean, seam: Dp, bottom: Dp, color: Color, name: String, backName: String, onPoint: () -> Unit) {
+private fun Point(isBack: Boolean, seam: Dp, bottom: Dp, backEnd: Dp, color: Color, name: String, backName: String, onPoint: () -> Unit) {
     val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val moved by animateFloatAsState(if (isBack) 1f else 0f, tween(POINT_MS, easing = Curve), label = "point")
     val height = lerp(POINT, BACK, moved)
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
         Box(
-            Modifier
-                .padding(
-                    end = lerp(POINT_FROM_EDGE - POINT / 2, 18.dp, moved),
-                    bottom = lerp((seam - POINT / 2).coerceAtLeast(0.dp), bottom + 16.dp, moved),
-                )
-                .clip(CircleShape)
-                .background(color)
-                // The same way as the back gesture, so that an open editor closes first.
-                .clickable(role = Role.Button) { if (isBack) back?.onBackPressed() else onPoint() }
-                .heightIn(min = height)
-                .widthIn(min = height)
-                .padding(horizontal = lerp(8.dp, 24.dp, moved)),
-            contentAlignment = Alignment.Center,
+            Modifier.padding(
+                end = lerp(POINT_FROM_EDGE - POINT / 2, backEnd, moved),
+                bottom = lerp((seam - POINT / 2).coerceAtLeast(0.dp), bottom + 16.dp, moved),
+            ),
         ) {
-            BasicText(if (isBack) backName else name, style = Body.copy(color = textOn(color)), maxLines = 1)
+            // The same way as the back gesture, so that an open editor closes first.
+            RoundButton(if (isBack) backName else name, color, height, lerp(8.dp, 24.dp, moved)) { if (isBack) back?.onBackPressed() else onPoint() }
         }
     }
+}
+
+@Composable
+private fun RoundButton(text: String, color: Color, size: Dp, side: Dp, onClick: () -> Unit) = Box(
+    Modifier
+        .clip(CircleShape)
+        .background(color)
+        .clickable(role = Role.Button, onClick = onClick)
+        .heightIn(min = size)
+        .widthIn(min = size)
+        .padding(horizontal = side),
+    contentAlignment = Alignment.Center,
+) {
+    BasicText(text, style = Body.copy(color = textOn(color)), maxLines = 1)
 }
