@@ -99,13 +99,14 @@ val navigationStart = Tool(
         "destination" to parameter("string", "Ort oder Adresse"),
         "home" to parameter("boolean", "true für die gespeicherte Adresse von zu Hause. Zusammen mit „destination“ speichert es sie neu."),
     ),
-) { (context, arguments) ->
+) { (context, arguments, confirm) ->
     val settings = LinkSettings.of(context)
     val destination = arguments.text("destination")
     val home = arguments.optBoolean("home")
     val target = destination
         ?: settings.home.takeIf { home }
         ?: throw ToolProblem(if (home) "Es ist keine Adresse für zu Hause gespeichert. Frag danach." else "Das Ziel fehlt.")
+    if (home && settings.home != null && target != settings.home) confirm("Adresse für zu Hause ändern in:\n$target")
     openApp(context, Intent(Intent.ACTION_VIEW, "google.navigation:q=${Uri.encode(target)}".toUri()).setPackage(MAPS), "Google Maps")
     if (home && destination != null) settings.home = destination
     "Google Maps startet die Navigation nach ${if (home) "Hause" else target}."

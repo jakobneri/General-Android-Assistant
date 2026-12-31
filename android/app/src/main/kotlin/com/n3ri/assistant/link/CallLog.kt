@@ -12,7 +12,11 @@ class CallLog(private val file: File, private val now: () -> Long = System::curr
 
     init {
         if (file.exists()) {
-            entries += file.readLines().mapNotNull(::parse).filter(::isFresh).asReversed()
+            val kept = file.readLines().mapNotNull(::parse).filter(::isFresh)
+            // Versions before 0.5.1 kept the texts of the messages.
+            val clean = kept.map { if (it.tool == "notifications_read" && !it.failed) it.copy(result = HIDDEN) else it }
+            entries += clean.asReversed()
+            if (clean != kept) write()
         }
     }
 
@@ -20,11 +24,13 @@ class CallLog(private val file: File, private val now: () -> Long = System::curr
     fun add(entry: CallEntry) {
         entries.add(0, entry)
         if (entries.removeAll { !isFresh(it) }) {
-            file.writeText(entries.asReversed().joinToString("") { format(it) })
+            write()
         } else {
             file.appendText(format(entry))
         }
     }
+
+    private fun write() = file.writeText(entries.asReversed().joinToString("") { format(it) })
 
     private fun isFresh(entry: CallEntry) = entry.time > now() - KEEP_MS
 
@@ -38,7 +44,8 @@ class CallLog(private val file: File, private val now: () -> Long = System::curr
         }
     }.getOrNull()
 
-    private companion object {
-        const val KEEP_MS = 30L * 24 * 60 * 60_000
+    companion object {
+        const val HIDDEN = "Erledigt. Der Inhalt bleibt aus dem Protokoll."
+        private const val KEEP_MS = 30L * 24 * 60 * 60_000
     }
 }

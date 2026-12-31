@@ -17,6 +17,8 @@ import com.n3ri.assistant.R
 
 class Question(val id: String, val title: String, val text: String, internal val answer: (Boolean) -> Unit)
 
+internal fun fitsNotice(text: String) = text.length <= 300 && text.lines().size <= 6
+
 /** Yes-or-no questions to the owner. They show in the app and as a notification. A lock screen needs an unlock first. */
 object Questions {
     private const val CHANNEL = "questions"
@@ -47,16 +49,18 @@ object Questions {
             context, 3, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE,
         )
+        // Android cuts a long text, and nobody should say yes to a text that is not visible.
+        val whole = fitsNotice(question.text)
         manager(context).notify(
             TAG, question.id.hashCode(),
             Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notice)
                 .setContentTitle(question.title)
-                .setContentText(question.text)
-                .setStyle(Notification.BigTextStyle().bigText(question.text))
+                .setContentText(if (whole) question.text else context.getString(R.string.question_long))
+                .apply { if (whole) setStyle(Notification.BigTextStyle().bigText(question.text)) }
                 .setContentIntent(app)
                 .setTimeoutAfter(limitMs)
-                .addAction(action(context, question.id, true))
+                .apply { if (whole) addAction(action(context, question.id, true)) }
                 .addAction(action(context, question.id, false))
                 .build(),
         )

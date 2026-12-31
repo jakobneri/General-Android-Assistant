@@ -59,6 +59,8 @@ class SignIn(
     internal val redirect: String,
     internal val state: String?,
     internal val challenge: String,
+    /** Hash of the cookie that ties the sign-in to the browser that started it. */
+    internal val browser: String,
 ) {
     internal var allowed: Boolean? = null
     internal var secretHash: String? = null
@@ -73,6 +75,8 @@ class Access(
     private val key: String,
     private val store: GrantStore,
     private val now: () -> Long = System::currentTimeMillis,
+    /** True for a short time after the owner allowed a new sign-in in the app. */
+    private val isOpen: () -> Boolean,
     private val ask: (SignIn) -> Unit,
 ) {
     private val open = mutableMapOf<String, SignIn>()
@@ -102,7 +106,7 @@ class Access(
         val data = runCatching { JSONObject(body) }.getOrNull()
         val redirects = data?.optJSONArray("redirect_uris")?.let { all -> List(all.length()) { all.optString(it) } }.orEmpty()
         if (redirects.isEmpty() || redirects.size > 5 || !redirects.all(::isRedirect)) return refuse("invalid_redirect_uri")
-        val name = data!!.optString("client_name").ifBlank { "Unbekannt" }.take(60)
+        val name = data!!.optString("client_name").replace(NOT_IN_NAMES, " ").trim().take(40).ifBlank { "Unbekannt" }
         val client = Secrets.base64(JSONObject().put("name", name).put("redirects", JSONArray(redirects)).toString().toByteArray())
         return json(
             JSONObject()
@@ -117,6 +121,9 @@ class Access(
     }
 
     fun authorize(base: String, query: String): Reply {
+        if (!isOpen()) {
+            return Pages.message("Tippe zuerst auf deinem Handy in der App „Assistant“ unter „Claude“ auf „Anmeldung zulassen“. Lade danach diese Seite neu.", 403)
+        }
         val values = formOf(query)
         val redirect = values["redirect_uri"].orEmpty()
         val client = client(values["client_id"].orEmpty())
@@ -130,6 +137,7 @@ class Access(
         if ((values["resource"] ?: "$base/mcp") != "$base/mcp") {
             return Pages.message("Die Adresse passt nicht zu diesem Handy.", 400)
         }
+        val browser = Secrets.random(32)
         val signIn = SignIn(
             id = Secrets.random(16),
             name = client.first,
@@ -140,6 +148,7 @@ class Access(
             redirect = redirect,
             state = values["state"],
             challenge = challenge,
+            browser = Secrets.hash(browser),
         )
         synchronized(this) {
             open.values.removeAll { it.until < now() }
@@ -149,15 +158,21 @@ class Access(
             open[signIn.id] = signIn
         }
         ask(signIn)
-        return Pages.redirect("$base/wait?request=${signIn.id}")
+        val cookie = "${cookieOf(signIn)}=$browser; Path=${URI(base).path}; Max-Age=${SIGN_IN_MS / 1000}; Secure; HttpOnly; SameSite=Lax"
+        return Pages.redirect("$base/wait?request=${signIn.id}", "set-cookie" to cookie)
     }
 
-    /** The page that waits for the owner loads this again and again. */
+    /** The page that waits for the owner loads this again and again. Only the browser that started the sign-in sees it. */
     @Synchronized
-    fun wait(query: String): Reply {
+    fun wait(query: String, cookies: String?): Reply {
         val signIn = open[formOf(query)["request"]]
         if (signIn == null || signIn.until < now() || signIn.secretHash != null) {
             return Pages.message("Diese Anmeldung ist abgelaufen. Starte sie in deinem KI-Programm neu.", 410)
+        }
+        val browser = cookies.orEmpty().split(";").map(String::trim)
+            .firstNotNullOfOrNull { it.substringAfter("${cookieOf(signIn)}=", "").ifEmpty { null } }
+        if (browser == null || !Secrets.same(signIn.browser, Secrets.hash(browser))) {
+            return Pages.message("Diese Anmeldung hat in einem anderen Browser begonnen. Starte sie in deinem KI-Programm neu.", 403)
         }
         return when (signIn.allowed) {
             null -> Pages.waiting(signIn)
@@ -257,6 +272,8 @@ class Access(
         return client.getString("name") to List(redirects.length()) { redirects.getString(it) }
     }
 
+    private fun cookieOf(signIn: SignIn) = "signin-${signIn.id}"
+
     private fun refuse(error: String) = json(JSONObject().put("error", error), 400)
 
     companion object {
@@ -267,6 +284,9 @@ class Access(
         /** Two refreshes at the same time must both succeed. */
         private const val OLD_REFRESH_MS = 60_000L
         private const val MAX_OPEN = 3
+
+        /** Line breaks and invisible or direction signs could change how a question reads. */
+        private val NOT_IN_NAMES = Regex("[\\p{C}\\p{Z}]+")
 
         private fun uri(text: String) = text.takeIf { it.length <= 300 }?.let { runCatching { URI(it) }.getOrNull() }?.takeIf { it.host != null }
 

@@ -44,6 +44,8 @@ android {
         // Own app ID, so that the test app runs next to the release app.
         debug {
             applicationIdSuffix = ".debug"
+            // The app holds keys, so a computer with USB debugging must not read its data.
+            isDebuggable = false
             // Small enough to download on the phone.
             isMinifyEnabled = true
             isShrinkResources = true

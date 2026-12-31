@@ -15,10 +15,14 @@ fun <T> match(all: List<T>, wanted: String, name: (T) -> String): List<T> {
     return tests.firstNotNullOfOrNull { test -> all.filter { test(name(it).trim().lowercase()) }.ifEmpty { null } }.orEmpty()
 }
 
-/** One result of [match], or a reason. If nothing matches, it names all choices, except for [secret] ones. */
+/** More would let an AI client read a private list letter by letter. */
+private const val MAX_SECRET = 5
+
+/** One result of [match], or a reason. If nothing matches, it names all choices, except for [secret] ones: of those it names only a few that match. */
 fun <T> matchOne(all: List<T>, wanted: String, kind: String, secret: Boolean = false, name: (T) -> String): T {
     val found = match(all, wanted, name)
     if (found.size == 1) return found.single()
+    if (secret && found.size > MAX_SECRET) throw ToolProblem("„$wanted“ passt zu ${found.size} Einträgen. Frag nach dem vollen Namen.")
     val choices = found.ifEmpty { all }.map(name).distinct().sorted()
     throw ToolProblem(
         when {
