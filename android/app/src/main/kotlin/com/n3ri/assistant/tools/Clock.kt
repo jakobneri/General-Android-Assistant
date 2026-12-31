@@ -19,7 +19,7 @@ import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
-private const val CLOCK = "com.google.android.deskclock"
+internal const val CLOCK = "com.google.android.deskclock"
 private val DAYS = listOf("mo", "tu", "we", "th", "fr", "sa", "su")
 
 val alarmCreate = Tool(
@@ -36,7 +36,7 @@ val alarmCreate = Tool(
         "silent" to parameter("boolean", "true für einen Wecker ohne Ton"),
     ),
     required = listOf("time"),
-) { context, arguments ->
+) { (context, arguments) ->
     val time = parseTime(arguments.optString("time"))
     val days = parseDays(arguments.optJSONArray("days"))
     val expected = nextRing(time, days, ZonedDateTime.now())
@@ -49,7 +49,7 @@ val alarmCreate = Tool(
     }
     if (arguments.has("vibrate")) intent.putExtra(AlarmClock.EXTRA_VIBRATE, arguments.optBoolean("vibrate"))
     if (arguments.optBoolean("silent")) intent.putExtra(AlarmClock.EXTRA_RINGTONE, AlarmClock.VALUE_RINGTONE_SILENT)
-    sendToClock(context, intent, arguments.optString("label"))
+    sendToClock(intent, arguments.text("label"))
     val wanted = "Wecker um $time" + if (days.isEmpty()) "" else ", ${days.joinToString { spoken(it) }}"
     when (awaitAlarm(context, before, expected)) {
         Proof.EXACT -> "$wanted ist gestellt. Er klingelt als Nächstes ${spoken(expected)}."
@@ -61,9 +61,9 @@ val alarmCreate = Tool(
 val alarmNext = Tool(
     name = "alarm_next",
     title = "Nächster Wecker",
-    description = "Sagt, wann der nächste Wecker klingelt. Weitere Wecker nennt Android nicht.",
+    description = "Sagt sofort, wann der nächste Wecker klingelt, auch bei gesperrtem Handy.",
     readOnly = true,
-) { context, _ ->
+) { (context) ->
     nextAlarm(context)?.let { "Der nächste Wecker klingelt ${spoken(it)}." } ?: "Es ist kein Wecker aktiv."
 }
 
@@ -76,18 +76,18 @@ val timerStart = Tool(
         "label" to parameter("string", "Name des Timers"),
     ),
     required = listOf("seconds"),
-) { context, arguments ->
+) { (context, arguments) ->
     val seconds = arguments.optInt("seconds")
     if (seconds !in 1..86_400) throw ToolProblem("Ein Timer geht von 1 Sekunde bis 24 Stunden.")
-    sendToClock(context, Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH, seconds), arguments.optString("label"))
+    sendToClock(Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH, seconds), arguments.text("label"))
     "Der Timer über ${duration(seconds)} ist an Google Uhr übergeben." + lockedHint(context)
 }
 
-private fun sendToClock(context: Context, intent: Intent, label: String) {
+private fun sendToClock(intent: Intent, label: String?) {
     // Android lets the accessibility service open an app from the background.
     val sender = PhoneControlService.instance
         ?: throw ToolProblem("In der App „Assistant“ fehlt die Bedienungshilfe. Ohne sie darf die App Google Uhr nicht aufrufen.")
-    if (label.isNotBlank()) intent.putExtra(AlarmClock.EXTRA_MESSAGE, label.take(100))
+    if (label != null) intent.putExtra(AlarmClock.EXTRA_MESSAGE, label.take(100))
     intent.setPackage(CLOCK).putExtra(AlarmClock.EXTRA_SKIP_UI, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     try {
         sender.startActivity(intent)

@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import com.n3ri.assistant.tools.Mode
 import com.n3ri.assistant.tools.Tool
+import com.n3ri.assistant.tools.WHATSAPP
 
 /** Address, approvals and tool modes. The secrets stay in the private storage of the app, without a backup. */
 class LinkSettings private constructor(context: Context) : GrantStore {
@@ -15,6 +16,7 @@ class LinkSettings private constructor(context: Context) : GrantStore {
     private var onState by mutableStateOf(prefs.getBoolean("on", false))
     private var hostState by mutableStateOf(prefs.getString("host", null).orEmpty())
     private var grantState by mutableStateOf(Grant.list(prefs.getString("grants", null) ?: "[]"))
+    private var readableState by mutableStateOf(prefs.getStringSet("readable", null)?.toSet() ?: setOf(WHATSAPP))
     private var modeState by mutableStateOf(
         prefs.all.filterKeys { it.startsWith(MODE) }.map { (key, value) -> key.removePrefix(MODE) to value.toString() }.toMap(),
     )
@@ -33,6 +35,18 @@ class LinkSettings private constructor(context: Context) : GrantStore {
             hostState = value
         }
 
+    /** Packages whose notifications an AI client can read. */
+    var readable: Set<String>
+        get() = readableState
+        set(value) {
+            prefs.edit { putStringSet("readable", value) }
+            readableState = value
+        }
+
+    var home: String?
+        get() = prefs.getString("home", null)
+        set(value) = prefs.edit { putString("home", value) }
+
     override var grants: List<Grant>
         get() = grantState
         set(value) {
@@ -48,7 +62,7 @@ class LinkSettings private constructor(context: Context) : GrantStore {
 
     val base: String get() = "https://$host/p/${Secrets.phoneId(secret)}"
 
-    fun mode(tool: Tool): Mode = Mode.entries.find { it.name == modeState[tool.name] } ?: tool.mode
+    fun mode(tool: Tool): Mode = tool.modes.find { it.name == modeState[tool.name] } ?: tool.mode
 
     fun setMode(tool: Tool, mode: Mode) {
         prefs.edit { putString(MODE + tool.name, mode.name) }

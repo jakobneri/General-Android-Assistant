@@ -10,8 +10,8 @@ val flashlightSet = Tool(
     description = "Schaltet die Taschenlampe des Handys ein oder aus.",
     parameters = parameters("on" to parameter("boolean", "true schaltet ein, false schaltet aus")),
     required = listOf("on"),
-) { context, arguments ->
-    val on = arguments.opt("on") as? Boolean ?: throw ToolProblem("„on“ muss true oder false sein.")
+) { (context, arguments) ->
+    val on = arguments.needSwitch()
     val cameras = context.getSystemService(CameraManager::class.java)
     try {
         val camera = cameras.cameraIdList.firstOrNull {
