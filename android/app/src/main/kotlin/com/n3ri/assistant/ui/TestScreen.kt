@@ -52,6 +52,7 @@ fun TestScreen(refresh: Int, askMicrophone: () -> Unit, askBluetooth: () -> Unit
     Fields(
         listOf(
             Field(stringResource(R.string.field_claude), color(0)) { ClaudeField(refresh) },
+            Field(stringResource(R.string.field_routines), color(4)) { RoutineField(refresh) },
             Field(stringResource(R.string.field_wake), color(1)) { WakeField(store, refresh, askMicrophone) },
             Field(stringResource(R.string.field_car), color(3)) { CarField(store, refresh, askBluetooth) },
             Field(stringResource(R.string.field_battery), color(2)) { BatteryField(store) },

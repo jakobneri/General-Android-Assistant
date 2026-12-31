@@ -127,7 +127,7 @@ private fun title(player: MediaController): String? = player.metadata?.run {
         .joinToString(" von ").ifEmpty { null }
 }
 
-private fun waitUntil(limitMs: Long, test: () -> Boolean): Boolean {
+internal fun waitUntil(limitMs: Long, test: () -> Boolean): Boolean {
     val end = System.currentTimeMillis() + limitMs
     while (!test()) {
         if (System.currentTimeMillis() > end) return false
