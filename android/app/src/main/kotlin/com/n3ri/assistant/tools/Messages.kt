@@ -13,6 +13,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationCompat
+import com.n3ri.assistant.briefing.Briefing
+import com.n3ri.assistant.briefing.Message
 import com.n3ri.assistant.link.LinkSettings
 import java.time.Instant
 import java.time.ZoneId
@@ -20,7 +22,7 @@ import java.time.format.DateTimeFormatter
 
 const val WHATSAPP = "com.whatsapp"
 
-/** Gives access to the current notifications. It stores nothing. */
+/** Gives access to the current notifications and tells the briefing about alarms. It stores nothing. */
 class NotificationReader : NotificationListenerService() {
     override fun onListenerConnected() {
         instance = this
@@ -29,6 +31,10 @@ class NotificationReader : NotificationListenerService() {
     override fun onListenerDisconnected() {
         instance = null
     }
+
+    override fun onNotificationPosted(item: StatusBarNotification) = Briefing.of(this).posted(item)
+
+    override fun onNotificationRemoved(item: StatusBarNotification) = Briefing.of(this).removed(item)
 
     companion object {
         var instance by mutableStateOf<NotificationReader?>(null)
@@ -41,6 +47,14 @@ class NotificationReader : NotificationListenerService() {
         )).activeNotifications.orEmpty().filter {
             it.notification.flags and (Notification.FLAG_GROUP_SUMMARY or Notification.FLAG_FOREGROUND_SERVICE) == 0
         }
+
+        /** New messages from other people, oldest first, or null without the access. For the briefing on this phone only. */
+        fun whatsApp(): List<Message>? = if (instance == null) null else current().filter { it.packageName == WHATSAPP }.flatMap { item ->
+            NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(item.notification)?.messages.orEmpty().mapNotNull {
+                val from = it.person?.name?.toString() ?: return@mapNotNull null
+                it.timestamp to Message(title(item.notification), from, it.text?.toString() ?: "Nachricht ohne Text")
+            }
+        }.sortedBy { it.first }.map { it.second }
     }
 }
 

@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import com.n3ri.assistant.R
+import com.n3ri.assistant.briefing.briefingSet
 import com.n3ri.assistant.link.Secrets
 import com.n3ri.assistant.routine.Action
 import com.n3ri.assistant.routine.Routine
@@ -114,7 +115,7 @@ private fun Editor(start: Routine, refresh: Int, onSave: (Routine) -> Unit, onDe
         Words(action.describe())
         Pill(stringResource(R.string.remove), filled = false) { actions = actions.filterIndexed { at, _ -> at != index } }
     }
-    Choice(stringResource(R.string.action_choose), TOOLS.map { it to it.title }, adding) { adding = if (adding == it) null else it }
+    Choice(stringResource(R.string.action_choose), (TOOLS - briefingSet).map { it to it.title }, adding) { adding = if (adding == it) null else it }
     adding?.let { tool ->
         key(tool.name) {
             Arguments(tool) {

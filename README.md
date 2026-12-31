@@ -2,7 +2,7 @@
 
 Android-App, die Handyfunktionen per MCP an Claude und andere KI-Modelle gibt.
 
-Stand: Testversion 0.4.1 mit Aktivierungswort, Headunit-Server von Android Auto und den Handyfunktionen für Claude.
+Stand: Testversion 0.5.0 mit Aktivierungswort, Headunit-Server von Android Auto und den Handyfunktionen für Claude.
 
 - Spec (freigegeben): [specs/001-android-phone-functions/spec.md](specs/001-android-phone-functions/spec.md)
 - App: `android/`, Kotlin und Jetpack Compose, ein Modul `app`
@@ -28,6 +28,7 @@ Alles andere passiert in der App: MCP-Server, Anmeldung (OAuth 2.1 mit PKCE), Fr
   - Taschenlampe, WLAN, Bluetooth, Medienlautstärke
   - YouTube Music und Navigation mit Google Maps
 - **Abläufe** (`routine/`): Eine oder mehrere Funktionen, gestartet per Tippen, im Widget oder wenn sich ein Bluetooth-Gerät verbindet oder trennt. Sie laufen ohne Claude und ohne Internet.
+- **Morgen-Briefing** (`briefing/`): Claude hinterlegt den Text mit `briefing_set`, zum Beispiel aus einer geplanten Aufgabe am Abend. Schaltet man den ersten Wecker des Tages aus, liest das Handy ihn vor, dazu neue WhatsApp-Nachrichten. Dass der Wecker aus ist, erkennt die App an den Benachrichtigungen von Google Uhr.
 - **Fremde Apps:** Für die Weckerliste, WLAN und Bluetooth tippt die Bedienungshilfe in Google Uhr und den Einstellungen. Das braucht ein entsperrtes Handy. Findet sie etwas nicht, steht im Protokoll, was zu sehen war.
 - **Adresse:** Sie enthält den Hash eines Geheimnisses, das nur auf dem Handy liegt. Deshalb kann sich kein anderes Gerät als dieses Handy ausgeben.
 - **Akku:** Die Verbindung steht nur, solange der Bildschirm an ist oder das Handy lädt, und endet zwei Minuten danach. Dafür muss die Bedienungshilfe der App an sein, sie hält die App wach.
@@ -65,7 +66,7 @@ Play Protect kann die APK blockieren, wenn man sie aus Browser, Messenger oder D
 Die Installation vom PC gehört nicht zu den Quellen, die Google dafür nennt. Am Handy „USB-Debugging“ einschalten, per USB verbinden und mit den Android Platform Tools ausführen:
 
 ```bash
-adb install -r assistant-0.4.1-debug.apk
+adb install -r assistant-0.5.0-debug.apk
 ```
 
 ## Bauen
