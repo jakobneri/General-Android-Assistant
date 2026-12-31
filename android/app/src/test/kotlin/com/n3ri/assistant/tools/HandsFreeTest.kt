@@ -143,6 +143,12 @@ class HandsFreeTest {
     }
 
     @Test
+    fun `a hidden page does not tell its texts in an error`() {
+        val problem = assertThrows(ToolProblem::class.java) { choose(items, "Katzen", 0, hidden = true) }
+        assertEquals("„Katzen“ passt zu 2 Elementen. Gib mehr Text oder „position“ an.", problem.message)
+    }
+
+    @Test
     fun `banking and password apps are off limits`() {
         for ((id, name) in listOf(
             "de.sparkasse.app" to "Sparkasse", "com.example.x" to "Meine Bank", "com.x8bit.bitwarden" to "Bitwarden", "de.number26.android" to "N26",
