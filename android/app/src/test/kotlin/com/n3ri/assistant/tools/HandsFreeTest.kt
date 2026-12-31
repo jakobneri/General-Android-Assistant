@@ -92,8 +92,8 @@ class HandsFreeTest {
         assertTrue(webNeedsYes(page("example.org"), Seen(Unit, "Weiter", "android.widget.Button", clickable = true)))
         assertTrue(webNeedsYes(page(null), link))
         assertTrue(webNeedsYes(page("Suchen"), link))
-        assertTrue(isSensitive("", addressOf(page("https://www.ing.de/konto"))!!))
-        assertFalse(isSensitive("", addressOf(page("example.org"))!!))
+        assertTrue(isSensitive("", addressesOf(page("https://www.ing.de/konto")).single()))
+        assertFalse(isSensitive("", addressesOf(page("example.org")).single()))
     }
 
     @Test
