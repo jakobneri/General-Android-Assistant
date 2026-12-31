@@ -53,6 +53,11 @@
         </intent>
         <package android:name="com.google.android.projection.gearhead" />
         <package android:name="com.andrerinas.headunitrevived" />
+        <!-- The home screen is blocked for the hands-free tools. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
     </queries>
 
     <application

@@ -5,7 +5,10 @@ import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
+import android.view.accessibility.AccessibilityWindowInfo
 import com.n3ri.assistant.EventLog
 import com.n3ri.assistant.PhoneControlService
 
@@ -16,6 +19,14 @@ class Seen<T>(
     val type: String = "",
     val checked: Boolean? = null,
     val scrollable: Boolean = false,
+    val clickable: Boolean = false,
+    /** A field that the owner can write in. */
+    val input: Boolean = false,
+    val top: Int = 0,
+    /** The description for a screen reader, if the text says something different. */
+    val also: String? = null,
+    /** The name that the developer gave to the element. */
+    val id: String = "",
     val children: List<Seen<T>> = emptyList(),
 ) {
     fun all(): Sequence<Seen<T>> = sequence {
@@ -28,9 +39,21 @@ class Seen<T>(
 
 typealias View = Seen<AccessibilityNodeInfo>
 
-/** Opens an app, works in its windows and goes back. Only one tool at a time can use the screen. */
-class Screen private constructor(private val service: AccessibilityService, private val target: String) {
+/** Works in the windows of one app. Only one tool at a time can use the screen. */
+class Screen private constructor(private val service: AccessibilityService, val target: String) {
     fun roots(): List<View> = service.windows.mapNotNull { it.root }.filter { it.packageName?.toString() == target }.map { read(it, 0) }
+
+    fun back() = service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+
+    /** Moves the largest list that can go in this direction. Unlike [scroll], it never turns to a page at the side. */
+    fun move(down: Boolean): Boolean {
+        val action = if (down) AccessibilityAction.ACTION_SCROLL_DOWN else AccessibilityAction.ACTION_SCROLL_UP
+        val list = views().map { it.source }.filter { action in it.actionList }.maxByOrNull { node ->
+            Rect().also(node::getBoundsInScreen).let { it.width() * it.height() }
+        }
+        if (list == null) return false
+        return list.performAction(action.id).also { Thread.sleep(SETTLE_MS) }
+    }
 
     fun views(): List<View> = roots().flatMap { it.all() }
 
@@ -69,12 +92,19 @@ class Screen private constructor(private val service: AccessibilityService, priv
 
     private fun read(node: AccessibilityNodeInfo, depth: Int): View = Seen(
         source = node,
-        text = (node.text ?: node.contentDescription)?.toString()?.takeIf(String::isNotBlank),
+        text = if (node.isPassword || node.isShowingHintText) null else (node.text ?: node.contentDescription)?.toString()?.takeIf(String::isNotBlank),
         type = node.className?.toString().orEmpty(),
         checked = if (node.isCheckable) node.isOn() else null,
         scrollable = node.isScrollable,
+        clickable = node.isClickable && node.isEnabled,
+        input = node.isEditable,
+        also = if (node.isPassword || node.text.isNullOrBlank()) null else node.contentDescription?.toString()?.takeIf { it.isNotBlank() && it != node.text.toString() },
+        id = node.viewIdResourceName?.substringAfterLast('/').orEmpty(),
+        top = Rect().also(node::getBoundsInScreen).top,
         children = if (depth > MAX_DEPTH) emptyList() else {
-            (0 until node.childCount).mapNotNull(node::getChild).filter { it.isVisibleToUser }.map { read(it, depth + 1) }
+            (0 until node.childCount).mapNotNull(node::getChild)
+                // An app can show a part of a different app, for example a widget.
+                .filter { it.isVisibleToUser && it.packageName?.toString() == target }.map { read(it, depth + 1) }
         },
     )
 
@@ -88,11 +118,34 @@ class Screen private constructor(private val service: AccessibilityService, priv
         private const val MAX_DEPTH = 40
         private val lock = Any()
 
-        fun <R> use(context: Context, intent: Intent, target: String, work: Screen.() -> R): R = synchronized(lock) {
+        /**
+         * Works in the app that the owner looks at. A window of an app in [above] can cover it in part, for example Claude
+         * while it listens. [check] gets the package before the app reads anything.
+         */
+        fun <R> open(context: Context, above: Set<String>, check: (String) -> Unit, work: Screen.() -> R): R = synchronized(lock) {
             val service = control()
+            needUnlocked(context)
+            val target = service.windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.sortedByDescending { it.layer }
+                .map { it.root?.packageName?.toString() ?: throw ToolProblem("Android zeigt gerade nicht, welche App offen ist.") }
+                .firstOrNull { it !in above }
+                ?: throw ToolProblem("Es ist keine andere App zu sehen. Claude darf sie nicht ganz verdecken.")
+            check(target)
+            Screen(service, target).work()
+        }
+
+        /** No other tool can use the screen at the same time. */
+        fun <R> alone(work: () -> R): R = synchronized(lock) { work() }
+
+        private fun needUnlocked(context: Context) {
             if (context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) {
                 throw ToolProblem("Das Handy ist gesperrt. Dafür muss es entsperrt sein.")
             }
+        }
+
+        /** Opens an app, works in it and goes back. */
+        fun <R> use(context: Context, intent: Intent, target: String, work: Screen.() -> R): R = synchronized(lock) {
+            val service = control()
+            needUnlocked(context)
             service.start(intent.setPackage(target), target)
             try {
                 Screen(service, target).work()
@@ -111,7 +164,7 @@ internal fun openApp(context: Context, intent: Intent, name: String) {
     if (context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) {
         throw ToolProblem("Das Handy ist gesperrt. $name geht erst nach dem Entsperren auf.")
     }
-    control().start(intent, name)
+    Screen.alone { control().start(intent, name) }
 }
 
 private fun Context.start(intent: Intent, name: String) = try {

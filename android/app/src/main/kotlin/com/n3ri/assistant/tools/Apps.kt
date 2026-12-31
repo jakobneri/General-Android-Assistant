@@ -25,7 +25,7 @@ val appStart = Tool(
     "${app.name} ist gestartet."
 }
 
-private fun installedApps(context: Context): List<App> {
+internal fun installedApps(context: Context): List<App> {
     val packages = context.packageManager
     return packages.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
         .map { App(it.loadLabel(packages).toString(), it.activityInfo.packageName, it.activityInfo.name) }

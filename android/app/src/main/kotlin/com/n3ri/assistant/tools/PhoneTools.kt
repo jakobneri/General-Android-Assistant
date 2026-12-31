@@ -28,7 +28,8 @@ val TOOLS: List<Tool> = listOf(
     hueList, hueLightSet, hueSceneStart, hueAutomationSet, hueStreamingStop,
     plugList, plugSet,
     flashlightSet, wifiSet, bluetoothSet, headUnitSet,
-    musicControl, musicPlay, volumeSet, navigationStart, appStart, briefingSet,
+    musicControl, musicPlay, volumeSet, navigationStart, appStart, mediaControl, briefingSet,
+    screenRead, screenTap, screenScroll, screenBack,
     routineList, routineSave, routineSet, routineDelete,
 )
 
@@ -51,8 +52,9 @@ class PhoneTools(
         } catch (error: Exception) {
             Answer("Unerwarteter Fehler: ${error.javaClass.simpleName}", failed = true)
         }
-        val hidden = !answer.failed && TOOLS.any { it.name == name && it.privateResult }
-        log.add(CallEntry(System.currentTimeMillis(), who, name.take(60), if (hidden) CallLog.HIDDEN else answer.text, answer.failed))
+        // A reason can name what is on the screen, so it stays out of the log too.
+        val hidden = TOOLS.any { it.name == name && it.privateResult }
+        log.add(CallEntry(System.currentTimeMillis(), who, name.take(60), if (!hidden) answer.text else if (answer.failed) CallLog.HIDDEN_FAILURE else CallLog.HIDDEN, answer.failed))
         return answer
     }
 

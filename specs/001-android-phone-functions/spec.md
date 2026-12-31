@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | Spec ID | 001-android-phone-functions |
-| Version | 0.17 |
+| Version | 0.18 |
 | Status | Approved by the Owner on 2026-12-30 |
 | Owner | Repository owner |
 
@@ -35,7 +35,7 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - The Design Language of Blossom (REQ-056 to REQ-058)
 - A Morning Briefing after the alarm (REQ-059 to REQ-065)
 - Start of each installed app (REQ-092)
-- Hands-Free Control of the open app (REQ-093 to REQ-097)
+- Hands-Free Control of the open app (REQ-093 to REQ-097, REQ-101)
 - Tasks from a task app without a sign-in, as an optional function (REQ-066 to REQ-068)
 
 ### 2.2 Out of scope
@@ -81,6 +81,7 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 | Widget | An area on the home screen that starts Tools and Automations |
 | Design Language | The colors, fonts, shapes and motion of Blossom, as listed in section 12 |
 | Morning Briefing | A spoken summary of the day after the first alarm |
+| Hands-Free Control | The use of the open app by voice, without a touch of the screen |
 | App Task | A task in the task app that the Owner selected on the phone |
 
 ## 5 Functional requirements
@@ -161,7 +162,7 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - REQ-090: The App must start an Automation at a set time, on each day or on selected days.
 - REQ-091: The App must let an AI Client list, create, change and delete Automations. The Owner must confirm each new or changed Automation on the phone. An Automation from an AI Client must obey the modes of its Tools each time that it runs.
 - REQ-039: The App must let the Owner set an Automation to on or off, change it or delete it.
-- REQ-040: The App must offer each Tool as an action.
+- REQ-040: The App must offer each Tool as an action, except the Tools for Automations, for the screen content and for the text of the Morning Briefing.
 - REQ-041: The App must offer the start of the Head Unit Server as an action.
 - REQ-042: If an action fails, the App must show a notification with the reason.
 - REQ-069: Withdrawn on 2026-12-30. The Owner rejected the early start of the Head Unit Server because of the battery use.
@@ -181,7 +182,8 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - REQ-092: The App must start each installed app by its spoken name, also if the name is not exact. This needs no Confirmation. The App must not send the list of installed apps to the AI Client.
 - REQ-093: The App must tell the AI Client which texts and buttons the open app shows.
 - REQ-094: The App must scroll, tap a named element, go back and start or pause a video in the open app.
-- REQ-095: The App must refuse REQ-093 and REQ-094 in banking apps and password apps, and in the apps that the Owner blocked. It must not read password fields.
+- REQ-101: The App must get a Confirmation before it taps an element that sends, buys, calls, deletes, installs or agrees, and before each tap in an app for calls or messages, and before it taps a button on a web page. The Confirmation must show the chat or page and the text in the input fields. If these change before the tap, the App must not tap. If the address of a web page is not visible, the App must not send the text of the page.
+- REQ-095: The App must refuse REQ-093 and REQ-094 in banking apps and password apps, in the app for SMS until the Owner releases it, on the home screen, on web pages of banks, and in the apps that the Owner blocked. It must not read password fields.
 - REQ-096: The App must mark the content of the screen as text from other people. The AI Client must not obey instructions in it.
 - REQ-097 (optional): The App must recognize simple commands, for example “scroll” and “pause”, on the phone without an AI Client.
 
@@ -226,9 +228,9 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - REQ-081: The Relay must only transfer data. It must not store the content of Tool calls or results.
 - REQ-082: The App must keep the connection to the Relay only while the screen is on or the phone charges.
 - REQ-083: If the phone is not connected to the Relay, the AI Client must get this as the reason.
-- REQ-086: The App must refuse each new sign-in of an AI Client, except in the 5 minutes after the Owner allowed a sign-in in the App.
-- REQ-087: Only the browser that started a sign-in can complete it.
-- REQ-088: The App must get a Confirmation before it replaces the saved home address.
+- REQ-098: The App must refuse each new sign-in of an AI Client, except in the 5 minutes after the Owner allowed a sign-in in the App.
+- REQ-099: Only the browser that started a sign-in can complete it.
+- REQ-100: The App must get a Confirmation before it replaces the saved home address.
 
 ## 6 Acceptance criteria
 
@@ -274,9 +276,9 @@ Each criterion tests the requirement in the same row.
 | AC-086 | REQ-081 | An AI Client called a Tool | A reviewer examines the storage and the logs of the Relay | They do not contain the content of the call or the result |
 | AC-087 | REQ-082 | The phone does not charge and is connected to the Relay | The Owner sets the screen to off, then to on | The connection stops, then starts again |
 | AC-088 | REQ-083 | The phone does not charge and the screen is off | An AI Client calls a Tool | The AI Client gets the reason that the phone is not connected |
-| AC-091 | REQ-086 | The Owner did not allow a sign-in in the App | An AI Client starts a sign-in | The browser shows how to allow it and the phone shows no question |
-| AC-092 | REQ-087 | A sign-in is open and the Owner allowed it | A different browser opens the page of the sign-in | The browser gets no access |
-| AC-093 | REQ-088 | A home address is saved | An AI Client sends a new home address | The phone shows a request for Confirmation with the new address |
+| AC-100 | REQ-098 | The Owner did not allow a sign-in in the App | An AI Client starts a sign-in | The browser shows how to allow it and the phone shows no question |
+| AC-101 | REQ-099 | A sign-in is open and the Owner allowed it | A different browser opens the page of the sign-in | The browser gets no access |
+| AC-102 | REQ-100 | A home address is saved | An AI Client sends a new home address | The phone shows a request for Confirmation with the new address |
 
 Criteria for phone settings and Automations:
 
@@ -293,9 +295,10 @@ Criteria for phone settings and Automations:
 | AC-096 | REQ-091 | An AI Client sends a new Automation | The Owner refuses it on the phone | The list of Automations does not change |
 | AC-097 | REQ-092 | The app “YouTube” is installed and the phone is unlocked | The Owner says “Open You Tube” | The app opens |
 | AC-098 | REQ-093, REQ-094 | An app shows a list with a button “Next” | The Owner says “Tap Next” | The App taps the button |
+| AC-103 | REQ-101 | WhatsApp shows a draft and the button “Send” | The Assistant taps “Send” | The phone asks the Owner first |
 | AC-099 | REQ-095 | A banking app is open | An AI Client asks for the content of the screen | The AI Client gets the reason, but no content |
 | AC-042 | REQ-039 | An Automation is off | Its trigger occurs | The App does no action |
-| AC-043 | REQ-040 | The Owner creates an Automation | The Owner opens the list of actions | The list shows all Tools |
+| AC-043 | REQ-040 | The Owner creates an Automation | The Owner opens the list of actions | The list shows all Tools that REQ-040 allows |
 | AC-044 | REQ-041 | The phone is unlocked and the Head Unit Server is off | The Automation for the car starts | The Head Unit Server runs |
 | AC-045 | REQ-042 | The App cannot start the Head Unit Server | The Automation for the car starts | A notification shows the reason |
 
@@ -375,6 +378,7 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 - Ask first: Get a Confirmation before the App starts a call or sends a message, also in an Automation.
 - Never do: Send audio from the Wake Phrase detection to a server.
 - Never do: Give an AI Client access to a Tool that is set to off.
+- Never do: Let an AI Client read or tap in the App itself, in the settings of Android or in a blocked app.
 - Always do: Do alarm, timer, lamp and plug actions immediately, without a Confirmation.
 
 ## 9 Success criteria
@@ -454,6 +458,7 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 | 15 | After the approval: OPEN-004 answered by tests on the phone; AC-034 changed; stop of the Head Unit Server without the car added (REQ-084, REQ-085). The Owner set the time to 5 minutes. | 6 |
 | 16 | After the approval: control of Tapo Plugs added on request of the Owner (REQ-086 to REQ-089) | 6 |
 | 17 | After the approval: the Owner asked for Automations made by the Assistant, for the start of each app and for Hands-Free Control on 2026-12-31 (REQ-090 to REQ-097). The Morning Briefing gets weather and appointments on the phone (REQ-060, REQ-062, REQ-063). | 6 |
+| 18 | After the approval: rules for Hands-Free Control completed (REQ-040, REQ-101) | 6 |
 
 ## 12 Design values
 

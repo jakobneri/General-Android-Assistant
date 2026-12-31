@@ -29,7 +29,8 @@ import com.n3ri.assistant.wake.WakeWordService
 
 /**
  * Taps in Android Auto and in the Claude app, and only after a trigger.
- * It reads nothing from other apps: each window and each node must belong to the target package.
+ * Here it reads nothing from other apps: each window and each node must belong to the target package. The tools of the
+ * AI client read the open app only through tools/HandsFree.kt, which refuses the blocked apps.
  */
 class PhoneControlService : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())

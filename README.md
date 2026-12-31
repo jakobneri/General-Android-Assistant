@@ -2,7 +2,7 @@
 
 Android-App, die Handyfunktionen per MCP an Claude und andere KI-Modelle gibt.
 
-Stand: Testversion 0.6.0 mit Aktivierungswort, Headunit-Server von Android Auto und den Handyfunktionen für Claude.
+Stand: Testversion 0.7.0 mit Aktivierungswort, Headunit-Server von Android Auto und den Handyfunktionen für Claude.
 
 - Spec (freigegeben): [specs/001-android-phone-functions/spec.md](specs/001-android-phone-functions/spec.md)
 - App: `android/`, Kotlin und Jetpack Compose, ein Modul `app`
@@ -28,6 +28,7 @@ Alles andere passiert in der App: MCP-Server, Anmeldung (OAuth 2.1 mit PKCE), Fr
   - Tapo-Steckdosen im selben WLAN, ohne Cloud: Zustand, an, aus. Die Anmeldung prüft die Steckdose selbst, die App speichert nur einen Prüfwert statt des Passworts.
   - Taschenlampe, WLAN, Bluetooth, Medienlautstärke
   - YouTube Music und Navigation mit Google Maps
+  - Freihändig bedienen: Bildschirm der offenen App lesen, antippen, scrollen, zurück, Video anhalten. Banking- und Passwort-Apps, die SMS-App, der Startbildschirm, die Einstellungen und die App selbst sind gesperrt. Senden, Kaufen, Löschen und Ähnliches bestätigt man auf dem Handy, in Apps für Anrufe und Nachrichten jedes Tippen
   - Jede installierte App per Namen starten. Das Handy sucht selbst, die App-Liste geht nicht an Claude
 - **Abläufe** (`routine/`): Eine oder mehrere Funktionen, gestartet per Tippen, im Widget, zu einer Uhrzeit oder wenn sich ein Bluetooth-Gerät verbindet oder trennt. Claude kann sie anlegen und ändern, der Nutzer bestätigt sie auf dem Handy. Bei solchen Abläufen gelten „Aus“ und „Fragen“ auch später bei jedem Start. Sie laufen ohne Claude und ohne Internet.
 - **Morgen-Briefing** (`briefing/`): Schaltet man den ersten Wecker des Tages aus, liest das Handy Datum, Wetter, Termine und neue WhatsApp-Nachrichten vor. Das Wetter kommt von [Open-Meteo](https://open-meteo.com/), kostenlos und ohne Konto, dorthin gehen nur die gerundeten Koordinaten des eingetragenen Orts. Mit `briefing_set` kann Claude etwas ergänzen. Dass der Wecker aus ist, erkennt die App an den Benachrichtigungen von Google Uhr.
@@ -70,7 +71,7 @@ Play Protect kann die APK blockieren, wenn man sie aus Browser, Messenger oder D
 Die Installation vom PC gehört nicht zu den Quellen, die Google dafür nennt. Am Handy „USB-Debugging“ einschalten, per USB verbinden und mit den Android Platform Tools ausführen:
 
 ```bash
-adb install -r assistant-0.6.0-debug.apk
+adb install -r assistant-0.7.0-debug.apk
 ```
 
 ## Bauen
