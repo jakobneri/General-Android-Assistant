@@ -40,12 +40,60 @@ class HandsFreeTest {
 
     @Test
     fun `sending, buying and agreeing need a yes`() {
-        for (label in listOf("Senden", "Nachricht senden", "Jetzt kaufen", "Löschen", "Videoanruf", "Installieren", "OK, zulassen", "Sign in", "Place order", "Bezahlen, 12,99 € mit der gespeicherten Karte, Lieferung morgen zwischen 8 und 12 Uhr")) {
-            assertTrue(label, needsYes(label))
+        for (label in listOf("Senden", "Nachricht senden", "Jetzt kaufen", "Löschen", "Videoanruf", "Installieren", "OK, zulassen", "Sign in", "Place order", "Nummer wählen", "Dial", "Zurückrufen", "Gruppenanruf", "Beitreten", "Sofortkauf", "be\u00ADstellen", "Sen\u200Bden", "Antworten", "Teilen", "Ja", "OK", "Rückruf", "Einverstanden", "Bezahlen, 12,99 € mit der gespeicherten Karte, Lieferung morgen zwischen 8 und 12 Uhr")) {
+            assertTrue(label, needsYes(button(label)))
         }
-        for (label in listOf("Katzen 2", "Sendungen A bis Z", "Weiter", "Abspielen", "Startseite", "Ein sehr langer Titel über Katzen und Hunde, in dem jemand am Ende etwas kaufen will")) {
-            assertFalse(label, needsYes(label))
+        for (label in listOf("Katzen 2", "Sendungen A bis Z", "Weiter", "Abspielen", "Startseite", "Januar", "Ein sehr langer Titel über Katzen und Hunde, in dem jemand am Ende etwas kaufen will")) {
+            assertFalse(label, needsYes(button(label)))
         }
+    }
+
+    @Test
+    fun `the question shows who gets what, and a change ends the yes`() {
+        fun chat(name: String, draft: String) = Seen(
+            Unit, null,
+            children = listOf(
+                Seen(Unit, "Alte Nachricht", top = 500),
+                Seen(Unit, null, top = 900, children = listOf(Seen(Unit, draft, input = true, top = 900), Seen(Unit, "Senden", clickable = true, top = 900))),
+                Seen(Unit, name, clickable = true, top = 50),
+            ),
+        )
+        fun scene(root: Seen<Unit>) = sceneOf("com.whatsapp", listOf(root), choose(items(listOf(root)), "Senden", 0))
+        val scene = scene(chat("Anna", "Bis gleich"))
+        val question = scene.question("WhatsApp")
+        assertTrue(question, question.contains("Oben steht: „Anna") && question.contains("Eingegeben ist: „Bis gleich“"))
+        assertEquals(scene, scene(chat("Anna", "Bis gleich")))
+        assertFalse(scene == scene(chat("Ben", "Bis gleich")))
+        assertFalse(scene == scene(chat("Anna", "Etwas anderes")))
+    }
+
+    @Test
+    fun `equal buttons show their row`() {
+        fun row(name: String) = area(text(name), button("Löschen"))
+        val roots = listOf(area(row("Eins"), row("Zwei")))
+        val scene = sceneOf("x", roots, choose(items(roots), "Löschen", 2))
+        assertTrue(scene.question("X").contains("In der Zeile: „Zwei, Löschen“"))
+    }
+
+    @Test
+    fun `each part of an element and its hidden names count`() {
+        assertTrue(needsYes(button(null, text("Ein langer Produktname mit vielen Wörtern, der weit über sechzig Zeichen geht"), text("Jetzt kaufen"))))
+        assertTrue(needsYes(Seen(Unit, "→", clickable = true, also = "Senden")))
+        assertTrue(needsYes(Seen(Unit, "Lähetä", clickable = true, id = "btnSend")))
+        assertFalse(needsYes(button("Katzen", button("Teilen"))))
+        assertEquals("→, Senden", items(listOf(Seen(Unit, "→", clickable = true, also = "Senden"))).single().label)
+    }
+
+    @Test
+    fun `a page needs a readable address, and its buttons need a yes`() {
+        fun page(address: String?) = listOf(area(Seen(Unit, address, id = "url_bar"), button("Weiter")))
+        val link = button("Weiter")
+        assertFalse(webNeedsYes(page("example.org/a"), link))
+        assertTrue(webNeedsYes(page("example.org"), Seen(Unit, "Weiter", "android.widget.Button", clickable = true)))
+        assertTrue(webNeedsYes(page(null), link))
+        assertTrue(webNeedsYes(page("Suchen"), link))
+        assertTrue(isSensitive("", addressOf(page("https://www.ing.de/konto"))!!))
+        assertFalse(isSensitive("", addressOf(page("example.org"))!!))
     }
 
     @Test

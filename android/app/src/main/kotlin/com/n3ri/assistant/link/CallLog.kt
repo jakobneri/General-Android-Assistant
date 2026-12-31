@@ -46,6 +46,7 @@ class CallLog(private val file: File, private val now: () -> Long = System::curr
 
     companion object {
         const val HIDDEN = "Erledigt. Der Inhalt bleibt aus dem Protokoll."
+        const val HIDDEN_FAILURE = "Nicht geklappt. Der Grund bleibt aus dem Protokoll."
         private const val KEEP_MS = 30L * 24 * 60 * 60_000
     }
 }

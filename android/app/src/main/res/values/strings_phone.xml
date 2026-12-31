@@ -29,7 +29,7 @@
     <string name="channel_questions">Freigaben</string>
 
     <string name="blocked">Gesperrte Apps</string>
-    <string name="blocked_hint">Claude kann lesen und antippen, was in der offenen App zu sehen ist. Banking- und Passwort-Apps, die Einstellungen und diese App sind immer gesperrt. Hier sperrst du weitere.</string>
+    <string name="blocked_hint">Claude kann lesen und antippen, was in der offenen App zu sehen ist. Banking- und Passwort-Apps, die Einstellungen und diese App sind immer gesperrt, die SMS-App nur, bis du sie freigibst. Hier sperrst du weitere. In Apps für Anrufe und Nachrichten fragt das Handy vor jedem Tippen.</string>
     <string name="blocked_example">Name der App</string>
     <string name="blocked_search">Suchen</string>
     <string name="blocked_none">Keine App gefunden.</string>

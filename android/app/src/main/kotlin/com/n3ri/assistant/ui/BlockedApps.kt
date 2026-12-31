@@ -29,7 +29,7 @@ internal fun BlockedApps() {
     Words(stringResource(R.string.blocked_hint))
     Pills {
         for (app in blocked.apps.sortedBy { context.appName(it).lowercase() }) {
-            Pill(stringResource(R.string.blocked_remove, context.appName(app))) { blocked.apps -= app }
+            Pill(stringResource(R.string.blocked_remove, context.appName(app))) { blocked.release(app) }
         }
     }
     Input(typed, stringResource(R.string.blocked_example), onDone = search)
@@ -39,7 +39,7 @@ internal fun BlockedApps() {
         Pills {
             for (app in apps) {
                 Pill(stringResource(R.string.blocked_add, app.name), filled = false) {
-                    blocked.apps += app.packageName
+                    blocked.add(app.packageName)
                     found = null
                     typed.clearText()
                 }
