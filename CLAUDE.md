@@ -7,5 +7,5 @@
 - Berechtigungen erst zusammen mit der Funktion eintragen, die sie braucht.
 - AGP 9 übersetzt Kotlin selbst. Das Plugin `kotlin-android` deshalb nicht einbinden.
 - Compose ab BOM 2026.12 braucht compileSdk 37.1.
-- Die Vermittlung in `relay/` reicht nur durch. Logik und Daten gehören in die App.
+- Die Vermittlung in `relay/` reicht nur durch. Logik und Daten gehören in die App. Ein Merge auf `main` kann sie sofort ausrollen, Änderungen daran deshalb vorher besonders prüfen.
 - Vor jedem Push: `cd android && ./gradlew testDebugUnitTest lintDebug assembleDebug`, bei Änderungen an `relay/` auch `cd relay && npm test`.
