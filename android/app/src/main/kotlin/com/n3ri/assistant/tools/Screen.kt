@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.view.accessibility.AccessibilityWindowInfo
@@ -27,6 +28,8 @@ class Seen<T>(
     val also: String? = null,
     /** The name that the developer gave to the element. */
     val id: String = "",
+    /** Where it is on the screen, in words. */
+    val spot: String = "",
     val children: List<Seen<T>> = emptyList(),
 ) {
     fun all(): Sequence<Seen<T>> = sequence {
@@ -90,6 +93,8 @@ class Screen private constructor(private val service: AccessibilityService, val 
         throw ToolProblem("$reason Das Protokoll der App zeigt, was zu sehen war.")
     }
 
+    private val size = service.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
+
     private fun read(node: AccessibilityNodeInfo, depth: Int): View = Seen(
         source = node,
         text = if (node.isPassword || node.isShowingHintText) null else (node.text ?: node.contentDescription)?.toString()?.takeIf(String::isNotBlank),
@@ -101,6 +106,7 @@ class Screen private constructor(private val service: AccessibilityService, val 
         also = if (node.isPassword || node.text.isNullOrBlank()) null else node.contentDescription?.toString()?.takeIf { it.isNotBlank() && it != node.text.toString() },
         id = node.viewIdResourceName?.substringAfterLast('/').orEmpty(),
         top = Rect().also(node::getBoundsInScreen).top,
+        spot = Rect().also(node::getBoundsInScreen).let { spotOf(it.centerX(), it.centerY(), size.width(), size.height()) },
         children = if (depth > MAX_DEPTH) emptyList() else {
             (0 until node.childCount).mapNotNull(node::getChild)
                 // An app can show a part of a different app, for example a widget.
@@ -114,6 +120,8 @@ class Screen private constructor(private val service: AccessibilityService, val 
     companion object {
         private const val TICK_MS = 150L
         private const val SETTLE_MS = 400L
+        private const val UNCOVER_MS = 2_500L
+        private const val AFTER_HOME_MS = 600L
         private const val MAX_PARENTS = 6
         private const val MAX_DEPTH = 40
         private val lock = Any()
@@ -125,12 +133,54 @@ class Screen private constructor(private val service: AccessibilityService, val 
         fun <R> open(context: Context, above: Set<String>, check: (String) -> Unit, work: Screen.() -> R): R = synchronized(lock) {
             val service = control()
             needUnlocked(context)
-            val target = service.windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.sortedByDescending { it.layer }
-                .map { it.root?.packageName?.toString() ?: throw ToolProblem("Android zeigt gerade nicht, welche App offen ist.") }
-                .firstOrNull { it !in above }
-                ?: throw ToolProblem("Es ist keine andere App zu sehen. Claude darf sie nicht ganz verdecken.")
+            val target = front(service, above) ?: uncover(service, above, check)
             check(target)
             Screen(service, target).work()
+        }
+
+        /** The top app that is not in [above], or null if Android shows none. A small video window does not count. */
+        private fun front(service: AccessibilityService, above: Set<String>): String? =
+            service.windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && !it.isInPictureInPictureMode }
+                .sortedByDescending { it.layer }
+                .map { it.root?.packageName?.toString() ?: throw ToolProblem("Android zeigt gerade nicht, welche App offen ist.") }
+                .firstOrNull { it !in above }
+
+        /**
+         * Android hides an app from the accessibility service as soon as a window above it takes all touches, also if the
+         * owner still sees the app behind it. So the app that was open before comes to the front.
+         */
+        private fun uncover(service: PhoneControlService, above: Set<String>, check: (String) -> Unit): String {
+            val last = service.lastApp ?: throw ToolProblem("Claude verdeckt die App, und welche es war, ist nicht bekannt. app_start holt sie nach vorn.")
+            check(last)
+            val launcher = service.packageManager.getLaunchIntentForPackage(last)?.component
+                ?: throw ToolProblem("Claude verdeckt die App, und sie lässt sich nicht nach vorn holen.")
+            // The same intent as from the home screen: the app comes back as the owner left it.
+            fun show() = service.start(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(launcher), last)
+            fun wait(): String? {
+                val end = System.currentTimeMillis() + UNCOVER_MS
+                while (System.currentTimeMillis() < end) {
+                    Thread.sleep(TICK_MS)
+                    // While a window opens, Android can show it without content.
+                    val seen = try { front(service, above) } catch (_: ToolProblem) { null }
+                    if (seen == last) return seen.also { Thread.sleep(SETTLE_MS) }
+                }
+                return null
+            }
+            show()
+            wait()?.let { return it }
+            EventLog.add(service, "Claude bleibt vor $last: ${windows(service)}")
+            // The window of an assistant stays above each app. Only the home gesture closes it.
+            service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+            Thread.sleep(AFTER_HOME_MS)
+            show()
+            wait()?.let { return it }
+            EventLog.add(service, "$last kommt nicht nach vorn: ${windows(service)}")
+            throw ToolProblem("Claude verdeckt die App, und sie kam nicht nach vorn. Das Protokoll der App zeigt, welche Fenster offen waren.")
+        }
+
+        /** Kinds and places of the windows, without their content. */
+        private fun windows(service: AccessibilityService) = service.windows.joinToString(" | ") {
+            "Art ${it.type}, Ebene ${it.layer}, ${it.root?.packageName ?: "unbekannt"}, ${Rect().also(it::getBoundsInScreen).toShortString()}"
         }
 
         /** No other tool can use the screen at the same time. */
@@ -156,6 +206,13 @@ class Screen private constructor(private val service: AccessibilityService, val 
     }
 }
 
+/** „unten rechts“ for a point on the screen. */
+internal fun spotOf(x: Int, y: Int, width: Int, height: Int): String {
+    val row = when { y * 3 < height -> "oben"; y * 3 > height * 2 -> "unten"; else -> "Mitte" }
+    val column = when { x * 3 < width -> "links"; x * 3 > width * 2 -> "rechts"; else -> "" }
+    return "$row $column".trim()
+}
+
 /** Android lets the accessibility service open an app from the background. */
 internal fun control(): PhoneControlService = PhoneControlService.instance
     ?: throw ToolProblem("In der App „Assistant“ fehlt die Bedienungshilfe. Ohne sie darf die App keine andere App öffnen.")
@@ -164,7 +221,11 @@ internal fun openApp(context: Context, intent: Intent, name: String) {
     if (context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) {
         throw ToolProblem("Das Handy ist gesperrt. $name geht erst nach dem Entsperren auf.")
     }
-    Screen.alone { control().start(intent, name) }
+    Screen.alone {
+        val service = control()
+        service.start(intent, name)
+        (intent.component?.packageName ?: intent.`package`)?.let { service.lastApp = it }
+    }
 }
 
 private fun Context.start(intent: Intent, name: String) = try {

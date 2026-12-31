@@ -5,5 +5,4 @@
     android:accessibilityFlags="flagRetrieveInteractiveWindows"
     android:canRetrieveWindowContent="true"
     android:description="@string/control_description"
-    android:notificationTimeout="500"
-    android:packageNames="com.google.android.projection.gearhead,com.anthropic.claude" />
+    android:notificationTimeout="100" />
