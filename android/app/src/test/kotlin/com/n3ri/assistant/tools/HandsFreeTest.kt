@@ -60,7 +60,7 @@ class HandsFreeTest {
         )
         fun scene(root: Seen<Unit>) = sceneOf("com.whatsapp", listOf(root), choose(items(listOf(root)), "Senden", 0))
         val scene = scene(chat("Anna", "Bis gleich"))
-        val question = scene.question("WhatsApp")
+        val question = scene.question("WhatsApp")!!
         assertTrue(question, question.contains("Oben steht: „Anna") && question.contains("Eingegeben ist: „Bis gleich“"))
         assertEquals(scene, scene(chat("Anna", "Bis gleich")))
         assertFalse(scene == scene(chat("Ben", "Bis gleich")))
@@ -72,7 +72,7 @@ class HandsFreeTest {
         fun row(name: String) = area(text(name), button("Löschen"))
         val roots = listOf(area(row("Eins"), row("Zwei")))
         val scene = sceneOf("x", roots, choose(items(roots), "Löschen", 2))
-        assertTrue(scene.question("X").contains("In der Zeile: „Zwei, Löschen“"))
+        assertTrue(scene.question("X")!!.contains("In der Zeile: „Zwei, Löschen“"))
     }
 
     @Test
@@ -94,6 +94,42 @@ class HandsFreeTest {
         assertTrue(webNeedsYes(page("Suchen"), link))
         assertTrue(isSensitive("", addressesOf(page("https://www.ing.de/konto")).single()))
         assertFalse(isSensitive("", addressesOf(page("example.org")).single()))
+    }
+
+    @Test
+    fun `a picture without a text has a name and a place, and needs a yes`() {
+        val picture = Seen(Unit, null, clickable = true, id = "mini_player", spot = spotOf(950, 2000, 1080, 2410))
+        assertEquals("[antippbar] ohne Text: mini_player, unten rechts", items(listOf(picture)).single().toString())
+        assertTrue(needsYes(picture))
+        assertEquals("Mitte", spotOf(540, 1200, 1080, 2410))
+        assertEquals("oben links", spotOf(10, 10, 1080, 2410))
+    }
+
+    @Test
+    fun `the next element can have one of several names`() {
+        val player = items(listOf(area(button("Pause"), button("Enter fullscreen"))))
+        assertEquals("Enter fullscreen", nextOf(player, listOf("Vollbild", "fullscreen"))?.label)
+        assertEquals(null, nextOf(player, listOf("Vollbild")))
+    }
+
+    @Test
+    fun `a contact in a long list still gets a question`() {
+        val status = "Hey there! I am using WhatsApp and this is a rather long status that goes on and on for more than a hundred characters in total"
+        val contacts = (1..12).map { button(null, text("Kontakt $it"), text(status)) }
+        val roots = listOf(area(text("Kontakt auswählen und eine sehr lange Überschrift dazu"), area(*contacts.toTypedArray())))
+        val question = sceneOf("com.whatsapp", roots, choose(items(roots), "Kontakt 3", 0)).question("WhatsApp")
+        assertTrue(question, question != null && question.contains("antippen: „Kontakt 3,") && question.length <= 300)
+    }
+
+    @Test
+    fun `a typed text is whole in the question or there is none`() {
+        fun question(draft: String): String? {
+            val roots = listOf(area(button("Anna Beispiel, zuletzt online"), Seen(Unit, draft, input = true), button("Senden")))
+            return sceneOf("com.whatsapp", roots, choose(items(roots), "Senden", 0)).question("WhatsApp")
+        }
+        val draft = "Ich komme etwas später, ".repeat(5).trim()
+        assertTrue(question(draft)!!.contains(draft))
+        assertEquals(null, question("Ich komme etwas später, ".repeat(12)))
     }
 
     @Test

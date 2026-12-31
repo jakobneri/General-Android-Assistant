@@ -37,6 +37,9 @@ class PhoneControlService : AccessibilityService() {
     private lateinit var store: Store
     private var job: Job? = null
     private var watchUntil = 0L
+
+    /** The app that the owner had open before Claude. Android does not name it while Claude covers it. Stays in memory only. */
+    @Volatile var lastApp: String? = null
     private val seenScreens = mutableSetOf<String>()
 
     private val screen = object : BroadcastReceiver() {
@@ -61,10 +64,17 @@ class PhoneControlService : AccessibilityService() {
 
     /** Logs which screen of the Claude app opens after the wake phrase: the overlay or the full app. */
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        val packageName = event.packageName?.toString()
+        val screenClass = event.className?.toString()
+        // Only activities count. Keyboards, notices and dialogs report themselves too.
+        if (packageName != null && packageName != CLAUDE && screenClass != null && isActivity(packageName, screenClass)) lastApp = packageName
         if (SystemClock.elapsedRealtime() > watchUntil || event.packageName?.toString() != CLAUDE) return
         val screenName = event.className?.toString() ?: return
         if (seenScreens.add(screenName)) EventLog.add(this, "Claude zeigt: $screenName")
     }
+
+    private fun isActivity(packageName: String, name: String) =
+        runCatching { packageManager.getActivityInfo(ComponentName(packageName, name), 0) }.isSuccess
 
     fun watchClaude() {
         seenScreens.clear()

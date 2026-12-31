@@ -9,7 +9,7 @@ private const val MAX_ITEMS = 80
 private const val MAX_LABEL = 160
 
 /** One line of the screen, as a person would name it. [view] is null for a text that nobody can tap. */
-class Item<T>(val label: String, val view: Seen<T>?, val top: Int? = view?.top) {
+class Item<T>(val label: String, val view: Seen<T>?, val top: Int? = view?.top, val named: Boolean = true) {
     override fun toString() = (if (view == null) "" else if (view.isSwitch) "[Schalter ${if (view.checked == true) "an" else "aus"}] " else "[antippbar] ") + label
 }
 
@@ -27,13 +27,15 @@ val screenTap = Tool(
     name = "screen_tap",
     title = "Antippen",
     description = "Tippt in der offenen App auf ein Element und nennt danach, was zu sehen ist. Den Text so angeben, wie screen_read ihn " +
-        "nennt, ein Teil genügt. Senden, Kaufen, Löschen und Ähnliches bestätigt der Nutzer auf dem Handy, in Apps für Anrufe und " +
+        "nennt, ein Teil genügt. Knöpfe in einem Video sind nur kurz zu sehen: dann auf das Video tippen und den Knopf als „then“ " +
+        "nennen, zum Beispiel „Vollbild|fullscreen“. Senden, Kaufen, Löschen und Ähnliches bestätigt der Nutzer auf dem Handy, in Apps für Anrufe und " +
         "Nachrichten jedes Tippen.",
     privateResult = true,
     inRoutines = false,
     parameters = parameters(
         "text" to parameter("string", "Text des Elements"),
         "position" to parameter("integer", "Nur bei mehreren gleichen: das wievielte von oben").put("minimum", 1),
+        "then" to parameter("string", "Element, das gleich danach angetippt wird, sobald es zu sehen ist. Mehrere mögliche Texte mit | trennen"),
     ),
     required = listOf("text"),
 ) { (context, arguments, confirm) ->
@@ -56,8 +58,8 @@ val screenTap = Tool(
     }
     if (!scene.done) {
         val question = scene.question(context.appName(scene.app))
-        // A longer question needs the app itself, and then the other app is no longer open.
-        if (!fitsNotice(question)) throw ToolProblem("Auf dem Bildschirm steht zu viel Text für eine Bestätigung. Das tippt der Nutzer selbst an.")
+            // A longer question needs the app itself, and then the other app is no longer open.
+            ?: throw ToolProblem("Der eingegebene Text ist zu lang für eine Bestätigung. Das tippt der Nutzer selbst an.")
         // The screen stays free while the owner decides, and it can change. The yes counts only for the same scene.
         confirm(question)
         handsFree(context) {
@@ -68,9 +70,31 @@ val screenTap = Tool(
         }
     }
     val label = scene.label
+    val then = arguments.optString("then").split('|').map(String::trim).filter(String::isNotEmpty)
     // A tap can open a different app, which gets its own check.
     "Angetippt: ${label.take(80)}\n" + try {
-        handsFree(context) { show(context) }
+        handsFree(context) {
+            val next = if (then.isEmpty()) null else {
+                val end = System.currentTimeMillis() + THEN_MS
+                var found = nextOf(items(roots()), then)
+                while (found == null && System.currentTimeMillis() < end) {
+                    Thread.sleep(THEN_TICK_MS)
+                    found = nextOf(items(roots()), then)
+                }
+                found
+            }
+            val note = when {
+                then.isEmpty() -> ""
+                next == null -> "Danach war „${then.joinToString("|").take(80)}“ nicht zu sehen.\n"
+                talk(target) || needsYes(next.view!!) || (isBrowser(context) && webNeedsYes(roots(), next.view)) ->
+                    "„${next.label.take(80)}“ braucht ein Ja des Nutzers. Tippe es einzeln an.\n"
+                else -> {
+                    press(next)
+                    "Danach angetippt: ${next.label.take(80)}\n"
+                }
+            }
+            note + show(context)
+        }
     } catch (problem: ToolProblem) {
         problem.message
     }
@@ -110,6 +134,8 @@ val screenBack = Tool(
 }
 
 private const val AFTER_TAP_MS = 1_200L
+private const val THEN_MS = 2_500L
+private const val THEN_TICK_MS = 200L
 
 private fun <R> handsFree(context: Context, work: Screen.() -> R): R =
     Screen.open(context, above = setOf(CLAUDE_APP), check = Blocked.of(context)::check) {
@@ -140,7 +166,9 @@ internal fun <T> items(roots: List<Seen<T>>): List<Item<T>> {
     fun walk(view: Seen<T>) {
         if (view.taps()) {
             val label = label(view).map(::oneLine).distinct().joinToString(", ").take(MAX_LABEL)
+            // A picture without a description. Its name in the code and its place are all that a person could say about it.
             if (label.isNotEmpty()) items += Item(label, view)
+            else if (view.id.isNotEmpty()) items += Item("ohne Text: ${oneLine(view.id).take(40)}, ${view.spot}", view, named = false)
             nested(view).forEach(::walk)
         } else {
             view.text?.let { items += Item(oneLine(it).take(MAX_LABEL), null, view.top) }
@@ -158,14 +186,31 @@ internal data class Scene(
     val row: String,
     val header: List<String>,
     val inputs: List<String>,
+    /** More than one element has this label. */
+    val repeated: Boolean = false,
     val done: Boolean = false,
 ) {
-    fun question(appName: String): String = listOfNotNull(
-        "In $appName antippen: „$label“",
-        row.takeIf { it.isNotEmpty() && inputs.none(it::contains) }?.let { "In der Zeile: „$it“" },
-        header.joinToString(" | ") { if (it.length > MAX_HEADER) it.take(MAX_HEADER) + "…" else it }.ifEmpty { null }?.let { "Oben steht: „$it“" },
-        inputs.joinToString(" | ").ifEmpty { null }?.let { "Eingegeben ist: „$it“" },
-    ).joinToString("\n")
+    /**
+     * As much as fits in a notice. The typed text is always whole, because the tap can send it, and equal buttons always
+     * come with their row. Null if that is too long. The comparison after the yes uses the whole texts.
+     */
+    fun question(appName: String): String? = listOf(30, 20).firstNotNullOfOrNull { limit ->
+        val head = listOfNotNull(
+            "In $appName antippen: „${bothEnds(label)}“",
+            header.joinToString(" | ") { short(it, limit) }.ifEmpty { null }?.let { "Oben steht: „$it“" },
+            inputs.joinToString(" | ").ifEmpty { null }?.let { "Eingegeben ist: „$it“" },
+        )
+        val place = row.takeIf { it.isNotEmpty() && inputs.none(it::contains) }?.let { "In der Zeile: „${short(it, MAX_ROW_SHOWN)}“" }
+        listOfNotNull(
+            (head + listOfNotNull(place)).joinToString("\n"),
+            head.joinToString("\n").takeIf { !repeated },
+        ).firstOrNull(::fitsNotice)
+    }
+
+    private fun short(text: String, limit: Int) = if (text.length > limit) text.take(limit) + "…" else text
+
+    /** A long label can name the button at its end, for example „…, Jetzt kaufen“. */
+    private fun bothEnds(text: String) = if (text.length > 105) "${text.take(70)} … ${text.takeLast(30)}" else text
 }
 
 internal fun <T> sceneOf(app: String, roots: List<Seen<T>>, item: Item<T>): Scene {
@@ -173,11 +218,12 @@ internal fun <T> sceneOf(app: String, roots: List<Seen<T>>, item: Item<T>): Scen
     // From the element outwards, the first area that says more than the element itself.
     val areas = views.filter { area -> area !== item.view && area.all().any { it === item.view } }.sortedBy { it.all().count() }
     val row = areas.map(::textOf).firstOrNull { it.length > item.label.length }.orEmpty()
+    val repeated = items(roots).count { it.label == item.label } > 1
     return Scene(
-        app, item.label,
+        app, item.label, repeated = repeated,
         // A long row says little, unless it is all that tells two equal buttons apart.
-        row = if (row.length <= MAX_ROW || items(roots).count { it.label == item.label } > 1) row.take(MAX_ROW) else "",
-        header = items(roots).filter { it.top != null }.sortedBy { it.top }.take(HEADER_ITEMS).map { it.label },
+        row = if (repeated || row.length <= MAX_ROW_SHOWN) row.take(MAX_ROW) else "",
+        header = items(roots).filter { it.top != null && it.named }.sortedBy { it.top }.take(HEADER_ITEMS).map { it.label },
         inputs = views.filter { it.input }.mapNotNull { it.text }.map(::oneLine),
     )
 }
@@ -186,7 +232,11 @@ private fun <T> textOf(area: Seen<T>) = area.all().mapNotNull { it.text }.map(::
 
 private const val HEADER_ITEMS = 4
 private const val MAX_ROW = 300
-private const val MAX_HEADER = 30
+private const val MAX_ROW_SHOWN = 100
+
+/** The first of the [texts] that names exactly one element. */
+internal fun <T> nextOf(items: List<Item<T>>, texts: List<String>): Item<T>? =
+    texts.firstNotNullOfOrNull { text -> match(items.filter { it.view != null }, oneLine(text)) { it.label }.singleOrNull() }
 
 /** The element that the AI client means. [position] counts from 1, 0 means that there is only one. */
 internal fun <T> choose(items: List<Item<T>>, text: String, position: Int): Item<T> {
@@ -214,6 +264,8 @@ private val INVISIBLE = Regex("\\p{Cf}")
 /** Each text of the element counts for itself. A long one is mostly content, for example the title of a video, so only its start counts. */
 internal fun needsYes(view: Seen<*>): Boolean {
     fun own(view: Seen<*>): List<Seen<*>> = listOf(view) + view.children.filter { !it.taps() }.flatMap(::own)
+    // Nobody can tell what an element without any text does.
+    if (own(view).all { it.text == null && it.also == null }) return true
     return own(view).any { part ->
         listOfNotNull(part.text, part.also).map { it.replace(INVISIBLE, "") }.any { RISKY.containsMatchIn(if (it.length <= 60) it else it.take(25)) } ||
             part.id.replace(Regex("([a-z])([A-Z])"), "$1_$2").lowercase().split(Regex("[^a-z]+")).any { it in RISKY_ID }

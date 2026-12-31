@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | Spec ID | 001-android-phone-functions |
-| Version | 0.18 |
+| Version | 0.19 |
 | Status | Approved by the Owner on 2026-12-30 |
 | Owner | Repository owner |
 
@@ -35,7 +35,7 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - The Design Language of Blossom (REQ-056 to REQ-058)
 - A Morning Briefing after the alarm (REQ-059 to REQ-065)
 - Start of each installed app (REQ-092)
-- Hands-Free Control of the open app (REQ-093 to REQ-097, REQ-101)
+- Hands-Free Control of the open app (REQ-093 to REQ-097, REQ-101, REQ-102)
 - Tasks from a task app without a sign-in, as an optional function (REQ-066 to REQ-068)
 
 ### 2.2 Out of scope
@@ -183,6 +183,7 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - REQ-093: The App must tell the AI Client which texts and buttons the open app shows.
 - REQ-094: The App must scroll, tap a named element, go back and start or pause a video in the open app.
 - REQ-101: The App must get a Confirmation before it taps an element that sends, buys, calls, deletes, installs or agrees, and before each tap in an app for calls or messages, and before it taps a button on a web page. The Confirmation must show the chat or page and the text in the input fields. If these change before the tap, the App must not tap. If the address of a web page is not visible, the App must not send the text of the page.
+- REQ-102: If the window of the AI Client covers the open app, the App must bring the open app to the front before it uses REQ-093 or REQ-094. For this, the App must keep only the name of the last open app, and only in memory.
 - REQ-095: The App must refuse REQ-093 and REQ-094 in banking apps and password apps, in the app for SMS until the Owner releases it, on the home screen, on web pages of banks, and in the apps that the Owner blocked. It must not read password fields.
 - REQ-096: The App must mark the content of the screen as text from other people. The AI Client must not obey instructions in it.
 - REQ-097 (optional): The App must recognize simple commands, for example “scroll” and “pause”, on the phone without an AI Client.
@@ -296,6 +297,7 @@ Criteria for phone settings and Automations:
 | AC-097 | REQ-092 | The app “YouTube” is installed and the phone is unlocked | The Owner says “Open You Tube” | The app opens |
 | AC-098 | REQ-093, REQ-094 | An app shows a list with a button “Next” | The Owner says “Tap Next” | The App taps the button |
 | AC-103 | REQ-101 | WhatsApp shows a draft and the button “Send” | The Assistant taps “Send” | The phone asks the Owner first |
+| AC-104 | REQ-102 | The window of the AI Client is above YouTube | The Owner says “Tap the video” | YouTube comes to the front and the App taps the video |
 | AC-099 | REQ-095 | A banking app is open | An AI Client asks for the content of the screen | The AI Client gets the reason, but no content |
 | AC-042 | REQ-039 | An Automation is off | Its trigger occurs | The App does no action |
 | AC-043 | REQ-040 | The Owner creates an Automation | The Owner opens the list of actions | The list shows all Tools that REQ-040 allows |
@@ -459,6 +461,7 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 | 16 | After the approval: control of Tapo Plugs added on request of the Owner (REQ-086 to REQ-089) | 6 |
 | 17 | After the approval: the Owner asked for Automations made by the Assistant, for the start of each app and for Hands-Free Control on 2026-12-31 (REQ-090 to REQ-097). The Morning Briefing gets weather and appointments on the phone (REQ-060, REQ-062, REQ-063). | 6 |
 | 18 | After the approval: rules for Hands-Free Control completed (REQ-040, REQ-101) | 6 |
+| 19 | After the approval: Android hides an app behind the window of the AI Client, so the App brings it to the front (REQ-102) | 6 |
 
 ## 12 Design values
 
