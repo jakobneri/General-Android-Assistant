@@ -16,12 +16,15 @@
     <string name="relay_example">assistant-relay.name.workers.dev</string>
     <string name="relay_wrong">Das ist keine Adresse.</string>
     <string name="connector">Adresse für Claude</string>
-    <string name="connector_hint">In Claude als eigenen Connector eintragen. Wer sich darüber anmeldet, braucht dein Ja auf diesem Handy.</string>
+    <string name="connector_hint">In Claude als eigenen Connector eintragen. Eine neue Anmeldung geht nur, nachdem du sie hier zugelassen hast. Danach fragt das Handy noch einmal nach.</string>
+    <string name="sign_in_allow">Anmeldung zulassen</string>
+    <string name="sign_in_open">Bis %1$s Uhr kann sich ein KI-Programm anmelden.</string>
     <string name="copy">Kopieren</string>
 
     <string name="sign_in_title">%1$s möchte dein Handy steuern: %2$s</string>
     <string name="sign_in_text">Erlaube es nur, wenn du dich gerade anmeldest und der Browser dieselbe Zahl zeigt. Danach geht es zurück zu %1$s.</string>
     <string name="confirm_title">%1$s: %2$s?</string>
+    <string name="question_long">Der Text ist lang. Tippe hier, um ihn ganz zu lesen und zu entscheiden.</string>
     <string name="refuse">Ablehnen</string>
     <string name="channel_questions">Freigaben</string>
 

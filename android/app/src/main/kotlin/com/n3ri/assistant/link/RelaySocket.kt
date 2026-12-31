@@ -41,7 +41,7 @@ class RelaySocket(
                         headers.keys().asSequence().associateWith(headers::getString), data.getString("body"),
                     ),
                 )
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
                 // The reason can contain content of the request, so it does not leave the phone.
                 Reply(500)
             }

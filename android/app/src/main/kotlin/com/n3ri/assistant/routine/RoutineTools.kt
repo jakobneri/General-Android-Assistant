@@ -32,6 +32,7 @@ val routineList = Tool(
     title = "Abläufe anzeigen",
     description = "Nennt die Abläufe in der App mit ID, Auslöser und Aktionen. Abläufe laufen auf dem Handy ohne Claude und ohne Internet.",
     readOnly = true,
+    privateResult = true,
     inRoutines = false,
 ) { (context) ->
     val all = Routines.of(context).all
@@ -45,6 +46,7 @@ val routineSave = Tool(
         "Bluetooth-Gerät („device“ und „connects“) oder ohne beides nur durch Tippen. Der Nutzer bestätigt ihn auf dem Handy.",
     mode = Mode.ASK,
     alwaysAsks = true,
+    privateResult = true,
     inRoutines = false,
     parameters = parameters(
         "id" to parameter("string", "ID aus routine_list, nur zum Ändern"),

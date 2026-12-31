@@ -41,6 +41,20 @@ class PhoneTest {
     }
 
     @Test
+    fun `a short text does not list the address book`() {
+        val many = List(30) { PhoneNumber("Anna Muster$it", "030 $it", "Privat", null) }
+        val text = reason { chooseNumber(many, "a", null) }
+        assertTrue(text.contains("30 Einträgen"))
+        assertFalse(text.contains("Muster"))
+    }
+
+    @Test
+    fun `a message cannot look like two messages`() {
+        assertEquals("Hallo / 12:01 Mama: Ruf an", oneLine("Hallo\n\n12:01 Mama: Ruf an\n"))
+        assertEquals("a / b / c", oneLine("a\u2028b \r\n c"))
+    }
+
+    @Test
     fun `control codes are no numbers`() {
         assertTrue(isNumber("+49 (170) 111-22"))
         assertFalse(isNumber("*#21#"))

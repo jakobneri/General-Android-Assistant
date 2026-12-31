@@ -14,7 +14,8 @@ object Pages {
 
     fun message(text: String, status: Int) = page("<p>${escape(text)}</p>", status)
 
-    fun redirect(url: String) = Reply(302, headers = mapOf("location" to url, "cache-control" to "no-store"))
+    fun redirect(url: String, vararg headers: Pair<String, String>) =
+        Reply(302, headers = mapOf("location" to url, "cache-control" to "no-store", "referrer-policy" to "no-referrer") + headers)
 
     private fun escape(text: String) = text.replace(Regex("[&<>\"']")) { "&#${it.value[0].code};" }
 

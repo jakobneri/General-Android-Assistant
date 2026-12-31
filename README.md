@@ -19,7 +19,7 @@ Claude  →  Cloudflare Worker  →  App auf dem Handy
 
 Alles andere passiert in der App: MCP-Server, Anmeldung (OAuth 2.1 mit PKCE), Freigaben, Funktionen und Protokoll.
 
-- **Freigabe:** Meldet sich ein KI-Programm an, zeigen Browser und Handy dieselbe Zahl. Erst nach „Erlauben“ auf dem Handy bekommt es Zugriff. Entfernen geht jederzeit in der App.
+- **Freigabe:** Eine neue Anmeldung geht nur in den fünf Minuten, nachdem man in der App „Anmeldung zulassen“ getippt hat. Dann zeigen Browser und Handy dieselbe Zahl. Erst nach „Erlauben“ auf dem Handy bekommt es Zugriff. Entfernen geht jederzeit in der App.
 - **Funktionen** (`tools/`): Jede steht auf „Aus“, „Fragen“ oder „Erlauben“. Anrufe und Antworten bestätigt man immer auf dem Handy.
   - Wecker und Timer in Google Uhr: stellen, auflisten, an, aus und löschen
   - Anrufe mit Suche in den Kontakten
@@ -49,6 +49,8 @@ npx wrangler deploy
 Ohne Rechner geht es im Cloudflare-Dashboard: unter „Workers & Pages“ das Repo verbinden, Name `assistant-relay`, Pfad `/relay`, Deploy-Befehl `npx wrangler deploy`, Preview builds aus. Dann rollt jeder Push auf `main` den Worker neu aus.
 
 Die ausgegebene Adresse (`assistant-relay.….workers.dev`) in der App unter „Claude“ eintragen. Die App zeigt danach die Adresse für Claude, die dort als eigener Connector hinzukommt.
+
+**Nur für ein Handy:** Ohne weitere Einstellung nimmt die Vermittlung jedes Handy an, das die App nutzt. Damit sie nur dem eigenen dient, im Cloudflare-Dashboard beim Worker unter „Settings“, „Variables and Secrets“ ein Secret `PHONE_ID` anlegen und als Wert die Adresse einfügen, die die App für Claude zeigt. Nach einer Neuinstallation der App ändert sich die Adresse, dann auch das Secret ändern.
 
 Test der Vermittlung: `npm test`
 

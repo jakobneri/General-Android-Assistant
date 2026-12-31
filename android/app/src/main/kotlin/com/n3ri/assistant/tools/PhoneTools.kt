@@ -51,7 +51,8 @@ class PhoneTools(
         } catch (error: Exception) {
             Answer("Unerwarteter Fehler: ${error.javaClass.simpleName}", failed = true)
         }
-        log.add(CallEntry(System.currentTimeMillis(), who, name.take(60), answer.text, answer.failed))
+        val hidden = !answer.failed && TOOLS.any { it.name == name && it.privateResult }
+        log.add(CallEntry(System.currentTimeMillis(), who, name.take(60), if (hidden) CallLog.HIDDEN else answer.text, answer.failed))
         return answer
     }
 

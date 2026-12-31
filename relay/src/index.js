@@ -4,7 +4,7 @@ import { DurableObject } from "cloudflare:workers";
 // Nothing is stored here.
 
 const PATH = /^(?:\/\.well-known\/[a-z-]+)?\/p\/([0-9a-f]{40})\/?(.*)$/;
-const PASSED = ["accept", "authorization", "content-type", "mcp-protocol-version"];
+const PASSED = ["accept", "authorization", "content-type", "cookie", "mcp-protocol-version"];
 const MAX_BODY = 64 * 1024;
 /** The phone connects when its screen turns on, so a request can come a moment too early. */
 const CONNECT_WAIT_MS = 6_000;
@@ -14,7 +14,8 @@ const ANSWER_WAIT_MS = 50_000;
 export default {
   fetch(request, env) {
     const id = new URL(request.url).pathname.match(PATH)?.[1];
-    if (!id) return new Response("Not found", { status: 404 });
+    // PHONE_ID is optional: the address or the ID of the only phone that this relay serves.
+    if (!id || (env.PHONE_ID && !env.PHONE_ID.includes(id))) return new Response("Not found", { status: 404 });
     return env.PHONE.get(env.PHONE.idFromName(id)).fetch(request);
   },
 };
@@ -29,8 +30,8 @@ export class Phone extends DurableObject {
     const [, id, action] = pathname.match(PATH);
     if (action === "phone") return this.connect(request, id);
 
-    const body = await request.text();
-    if (body.length > MAX_BODY) return new Response("Too large", { status: 413 });
+    const body = await bodyOf(request);
+    if (body === null) return new Response("Too large", { status: 413 });
     const socket = this.socket() ?? (await this.arrival());
     if (!socket) return unreachable(body, "Das Handy ist nicht verbunden. Mach den Bildschirm an und öffne die App „Assistant“.");
 
@@ -93,6 +94,19 @@ export class Phone extends DurableObject {
       this.arrivals.add(done);
     });
   }
+}
+
+/** The body as text, or null if it is too large. It never holds more than the limit in memory. */
+async function bodyOf(request) {
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  for await (const chunk of request.body ?? []) {
+    size += chunk.byteLength;
+    if (size > MAX_BODY) return null;
+    text += decoder.decode(chunk, { stream: true });
+  }
+  return text + decoder.decode();
 }
 
 /** The phone cannot tell an AI client that it is away, so the relay does. All others get plain text. */
