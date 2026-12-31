@@ -1,9 +1,5 @@
 package com.n3ri.assistant.ui
 
-import android.Manifest
-import android.annotation.SuppressLint
-import android.bluetooth.BluetoothManager
-import android.content.Context
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
@@ -22,15 +18,19 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import com.n3ri.assistant.R
-import com.n3ri.assistant.briefing.briefingSet
 import com.n3ri.assistant.link.Secrets
 import com.n3ri.assistant.routine.Action
 import com.n3ri.assistant.routine.Routine
 import com.n3ri.assistant.routine.Routines
 import com.n3ri.assistant.routine.Trigger
 import com.n3ri.assistant.routine.argumentsOf
+import com.n3ri.assistant.routine.pairedDevices
 import com.n3ri.assistant.tools.TOOLS
 import com.n3ri.assistant.tools.Tool
+import com.n3ri.assistant.tools.parseTime
+import java.time.DayOfWeek
+import java.time.format.TextStyle
+import java.util.Locale
 import org.json.JSONObject
 
 /** List and editor of the automations. */
@@ -62,7 +62,7 @@ internal fun RoutineField(refresh: Int) {
     Pill(stringResource(R.string.routine_new)) { draft = Routine(Secrets.random(8), "", null, emptyList()) }
     for (routine in routines.all) {
         Big(if (routine.on || routine.trigger == null) routine.name else stringResource(R.string.routine_paused, routine.name))
-        Words((listOfNotNull(routine.trigger?.let { describe(it) }) + routine.actions.map(Action::describe)).joinToString("\n"))
+        Words((listOfNotNull(routine.trigger?.describe()) + routine.actions.map(Action::describe)).joinToString("\n"))
         Pills {
             Pill(stringResource(R.string.routine_run)) { routines.run(routine) }
             if (routine.trigger != null) {
@@ -78,20 +78,30 @@ internal fun RoutineField(refresh: Int) {
     }
 }
 
-@Composable
-private fun describe(trigger: Trigger) =
-    stringResource(if (trigger.connects) R.string.trigger_on_text else R.string.trigger_off_text, trigger.device)
+private enum class Start { TAP, TIME, CONNECT, DISCONNECT }
 
 @Composable
 private fun Editor(start: Routine, refresh: Int, onSave: (Routine) -> Unit, onDelete: () -> Unit, onCancel: () -> Unit) {
     val context = LocalContext.current
     val name = rememberTextFieldState(start.name)
     var actions by remember { mutableStateOf(start.actions) }
-    var connects by remember { mutableStateOf(start.trigger?.connects) }
-    var device by remember { mutableStateOf(start.trigger?.let { it.address to it.device }) }
+    val oldDevice = start.trigger as? Trigger.Device
+    val oldTime = start.trigger as? Trigger.Time
+    var kind by remember {
+        mutableStateOf(
+            when {
+                oldTime != null -> Start.TIME
+                oldDevice != null -> if (oldDevice.connects) Start.CONNECT else Start.DISCONNECT
+                else -> Start.TAP
+            },
+        )
+    }
+    var device by remember { mutableStateOf(oldDevice?.let { it.address to it.device }) }
+    val time = rememberTextFieldState(oldTime?.time?.toString().orEmpty())
+    var days by remember { mutableStateOf(oldTime?.days.orEmpty()) }
     var inWidget by remember { mutableStateOf(start.inWidget) }
     var adding by remember { mutableStateOf<Tool?>(null) }
-    val devices = remember(refresh) { context.pairedDevices() }
+    val devices = remember(refresh) { pairedDevices(context) }
 
     Big(stringResource(R.string.routine_name))
     Input(name, stringResource(R.string.routine_name))
@@ -99,13 +109,25 @@ private fun Editor(start: Routine, refresh: Int, onSave: (Routine) -> Unit, onDe
     Choice(
         stringResource(R.string.routine_trigger),
         listOf(
-            null to stringResource(R.string.trigger_none),
-            true to stringResource(R.string.trigger_on),
-            false to stringResource(R.string.trigger_off),
+            Start.TAP to stringResource(R.string.trigger_none),
+            Start.TIME to stringResource(R.string.trigger_time),
+            Start.CONNECT to stringResource(R.string.trigger_on),
+            Start.DISCONNECT to stringResource(R.string.trigger_off),
         ),
-        connects,
-    ) { connects = it }
-    if (connects != null) {
+        kind,
+    ) { kind = it }
+    if (kind == Start.TIME) {
+        Input(time, stringResource(R.string.trigger_time_example))
+        Pills {
+            for (day in DayOfWeek.entries) {
+                Row(Modifier.semantics { selected = day in days }) {
+                    Pill(day.getDisplayName(TextStyle.SHORT, Locale.GERMAN), filled = day in days) { days = if (day in days) days - day else days + day }
+                }
+            }
+        }
+        Words(stringResource(R.string.trigger_time_hint))
+    }
+    if (kind == Start.CONNECT || kind == Start.DISCONNECT) {
         if (devices.isEmpty()) Words(stringResource(R.string.trigger_no_devices))
         Pills { for (option in devices) Pill(option.second, filled = option.first == device?.first) { device = option } }
     }
@@ -115,7 +137,7 @@ private fun Editor(start: Routine, refresh: Int, onSave: (Routine) -> Unit, onDe
         Words(action.describe())
         Pill(stringResource(R.string.remove), filled = false) { actions = actions.filterIndexed { at, _ -> at != index } }
     }
-    Choice(stringResource(R.string.action_choose), (TOOLS - briefingSet).map { it to it.title }, adding) { adding = if (adding == it) null else it }
+    Choice(stringResource(R.string.action_choose), TOOLS.filter { it.inRoutines }.map { it to it.title }, adding) { adding = if (adding == it) null else it }
     adding?.let { tool ->
         key(tool.name) {
             Arguments(tool) {
@@ -132,12 +154,16 @@ private fun Editor(start: Routine, refresh: Int, onSave: (Routine) -> Unit, onDe
     ) { inWidget = it }
 
     val title = name.text.toString().trim()
-    val ready = title.isNotEmpty() && actions.isNotEmpty() && (connects == null || device != null)
+    val trigger = when (kind) {
+        Start.TAP -> null
+        Start.TIME -> runCatching { parseTime(time.text.toString().trim()) }.getOrNull()?.let { Trigger.Time(it, days) }
+        else -> device?.let { Trigger.Device(it.first, it.second, connects = kind == Start.CONNECT) }
+    }
+    val ready = title.isNotEmpty() && actions.isNotEmpty() && (kind == Start.TAP || trigger != null)
     Pills {
         if (ready) {
             Pill(stringResource(R.string.routine_save)) {
-                val trigger = connects?.let { Trigger(device!!.first, device!!.second, it) }
-                onSave(start.copy(name = title, trigger = trigger, actions = actions, inWidget = inWidget))
+                onSave(start.copy(name = title, trigger = trigger, actions = actions, inWidget = inWidget, byClient = false))
             }
         }
         Pill(stringResource(R.string.routine_cancel), filled = false, onClick = onCancel)
@@ -189,12 +215,3 @@ private fun Arguments(tool: Tool, onAdd: (JSONObject) -> Unit) {
     }
     argumentsOf(tool, inputs)?.let { ready -> Pill(stringResource(R.string.action_add)) { onAdd(ready) } }
 }
-
-@SuppressLint("MissingPermission") // checked first
-private fun Context.pairedDevices(): List<Pair<String, String>> =
-    if (!has(Manifest.permission.BLUETOOTH_CONNECT)) {
-        emptyList()
-    } else {
-        getSystemService(BluetoothManager::class.java)?.adapter?.bondedDevices.orEmpty()
-            .map { it.address to (it.name ?: it.address) }.sortedBy { it.second.lowercase() }
-    }

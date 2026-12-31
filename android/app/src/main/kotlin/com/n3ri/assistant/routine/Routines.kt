@@ -2,6 +2,7 @@ package com.n3ri.assistant.routine
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -20,7 +21,10 @@ import androidx.core.content.edit
 import com.n3ri.assistant.R
 import com.n3ri.assistant.link.Link
 import com.n3ri.assistant.tools.TOOLS
+import com.n3ri.assistant.tools.nextRing
+import java.time.ZonedDateTime
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
 
 /** The automations of the owner. They run on the phone, without an AI client and without the internet. */
 @SuppressLint("StaticFieldLeak") // application context
@@ -38,26 +42,47 @@ class Routines private constructor(private val context: Context) {
         }
 
     /** Replaces the routine with the same ID or adds a new one. */
+    @Synchronized
     fun save(routine: Routine) {
         all = if (all.any { it.id == routine.id }) all.map { if (it.id == routine.id) routine else it } else all + routine
+        schedule(routine)
     }
 
+    @Synchronized
     fun delete(id: String) {
+        all.find { it.id == id }?.let { schedule(it.copy(on = false)) }
         all = all.filter { it.id != id }
     }
 
+    @Synchronized
     fun moveUp(id: String) {
         val index = all.indexOfFirst { it.id == id }
         if (index > 0) all = all.toMutableList().apply { add(index - 1, removeAt(index)) }
     }
 
+    /** Android forgets alarms at a restart, and a new clock setting moves them. */
+    fun scheduleAll() = all.forEach(::schedule)
+
+    private fun schedule(routine: Routine) {
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        val start = PendingIntent.getBroadcast(
+            context, routine.id.hashCode(), Intent(context, Receiver::class.java).setAction(ON_TIME).putExtra("id", routine.id),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val trigger = routine.trigger as? Trigger.Time
+        if (trigger == null || !routine.on) return alarms.cancel(start)
+        val next = nextRing(trigger.time, trigger.days, ZonedDateTime.now()).toInstant().toEpochMilli()
+        alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, start)
+    }
+
     /** Main thread only. All actions run, also after one that fails. */
-    fun run(routine: Routine) {
+    fun run(routine: Routine, done: () -> Unit = {}) {
         val tools = Link.of(context).tools
         worker.execute {
-            val answers = routine.actions.map { it to tools.perform(routine.name, it.tool, it.arguments, trusted = true) }
+            val answers = routine.actions.map { it to tools.perform(routine.name, it.tool, it.arguments, trusted = !routine.byClient) }
             val told = answers.filter { (action, answer) -> answer.failed || TOOLS.find { it.name == action.tool }?.readOnly == true }
             if (told.isNotEmpty()) notify(routine, told.joinToString("\n") { it.second.text }, told.any { it.second.failed })
+            done()
         }
     }
 
@@ -87,9 +112,21 @@ class Routines private constructor(private val context: Context) {
         override fun onReceive(context: Context, intent: Intent) {
             val routines = of(context)
             val routine = routines.all.find { it.id == intent.getStringExtra("id") } ?: return
+            if (intent.action == ON_TIME) {
+                if (!routine.on || routine.trigger !is Trigger.Time) return
+                routines.schedule(routine)
+            }
             context.getSystemService(NotificationManager::class.java).cancel(CHANNEL, routine.id.hashCode())
-            routines.run(routine)
+            // Keeps the phone awake for the actions, but not longer than Android allows.
+            val waiting = AtomicReference(goAsync())
+            val finish = Runnable { waiting.getAndSet(null)?.finish() }
+            main.postDelayed(finish, MAX_AWAKE_MS)
+            routines.run(routine, finish::run)
         }
+    }
+
+    class Reschedule : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = of(context).scheduleAll()
     }
 
     class BluetoothTrigger : BroadcastReceiver() {
@@ -115,13 +152,16 @@ class Routines private constructor(private val context: Context) {
     companion object {
         private const val CHANNEL = "routines"
         private const val SETTLE_MS = 3_000L
+        private const val MAX_AWAKE_MS = 50_000L
+        private const val ON_TIME = "time"
         private val main = Handler(Looper.getMainLooper())
         private val waiting = mutableMapOf<String, Runnable>()
         private val last = mutableMapOf<String, Boolean>()
-        private var instance: Routines? = null
+        @Volatile private var instance: Routines? = null
 
-        /** Main thread only. */
-        fun of(context: Context): Routines = instance ?: Routines(context.applicationContext).also { instance = it }
+        fun of(context: Context): Routines = instance ?: synchronized(this) {
+            instance ?: Routines(context.applicationContext).also { instance = it }
+        }
 
         fun start(context: Context, routine: Routine): PendingIntent = PendingIntent.getBroadcast(
             context, routine.id.hashCode(), Intent(context, Receiver::class.java).putExtra("id", routine.id),

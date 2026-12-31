@@ -27,8 +27,9 @@ Alles andere passiert in der App: MCP-Server, Anmeldung (OAuth 2.1 mit PKCE), Fr
   - Philips Hue über die Bridge im selben WLAN: Räume, Lampen, Szenen, Automatisierungen
   - Taschenlampe, WLAN, Bluetooth, Medienlautstärke
   - YouTube Music und Navigation mit Google Maps
-- **Abläufe** (`routine/`): Eine oder mehrere Funktionen, gestartet per Tippen, im Widget oder wenn sich ein Bluetooth-Gerät verbindet oder trennt. Sie laufen ohne Claude und ohne Internet.
-- **Morgen-Briefing** (`briefing/`): Claude hinterlegt den Text mit `briefing_set`, zum Beispiel aus einer geplanten Aufgabe am Abend. Schaltet man den ersten Wecker des Tages aus, liest das Handy ihn vor, dazu neue WhatsApp-Nachrichten. Dass der Wecker aus ist, erkennt die App an den Benachrichtigungen von Google Uhr.
+  - Jede installierte App per Namen starten. Das Handy sucht selbst, die App-Liste geht nicht an Claude
+- **Abläufe** (`routine/`): Eine oder mehrere Funktionen, gestartet per Tippen, im Widget, zu einer Uhrzeit oder wenn sich ein Bluetooth-Gerät verbindet oder trennt. Claude kann sie anlegen und ändern, der Nutzer bestätigt sie auf dem Handy. Bei solchen Abläufen gelten „Aus“ und „Fragen“ auch später bei jedem Start. Sie laufen ohne Claude und ohne Internet.
+- **Morgen-Briefing** (`briefing/`): Schaltet man den ersten Wecker des Tages aus, liest das Handy Datum, Wetter, Termine und neue WhatsApp-Nachrichten vor. Das Wetter kommt von [Open-Meteo](https://open-meteo.com/), kostenlos und ohne Konto, dorthin gehen nur die gerundeten Koordinaten des eingetragenen Orts. Mit `briefing_set` kann Claude etwas ergänzen. Dass der Wecker aus ist, erkennt die App an den Benachrichtigungen von Google Uhr.
 - **Fremde Apps:** Für die Weckerliste, WLAN und Bluetooth tippt die Bedienungshilfe in Google Uhr und den Einstellungen. Das braucht ein entsperrtes Handy. Findet sie etwas nicht, steht im Protokoll, was zu sehen war.
 - **Adresse:** Sie enthält den Hash eines Geheimnisses, das nur auf dem Handy liegt. Deshalb kann sich kein anderes Gerät als dieses Handy ausgeben.
 - **Akku:** Die Verbindung steht nur, solange der Bildschirm an ist oder das Handy lädt, und endet zwei Minuten danach. Dafür muss die Bedienungshilfe der App an sein, sie hält die App wach.

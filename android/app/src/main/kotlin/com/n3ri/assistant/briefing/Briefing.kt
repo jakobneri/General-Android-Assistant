@@ -24,6 +24,7 @@ import com.n3ri.assistant.tools.need
 import com.n3ri.assistant.tools.parameter
 import com.n3ri.assistant.tools.parameters
 import java.time.LocalDate
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.Locale
@@ -58,7 +59,42 @@ class Briefing private constructor(private val context: Context) {
         stored = text
     }
 
-    fun script(): String = script(waiting?.takeIf { it.day == LocalDate.now() }?.text, NotificationReader.whatsApp())
+    private var placeState by mutableStateOf(
+        prefs.getString("place", null)?.let { Place(it, prefs.getFloat("latitude", 0f).toDouble(), prefs.getFloat("longitude", 0f).toDouble()) },
+    )
+
+    /** For the weather. */
+    var place: Place?
+        get() = placeState
+        set(value) {
+            prefs.edit {
+                putString("place", value?.name)
+                putFloat("latitude", value?.latitude?.toFloat() ?: 0f)
+                putFloat("longitude", value?.longitude?.toFloat() ?: 0f)
+            }
+            placeState = value
+        }
+
+    private var chosen by mutableStateOf(prefs.getStringSet("calendars", null)?.mapNotNull(String::toLongOrNull)?.toSet())
+
+    /** The calendars that the owner chose, at first the main ones. */
+    fun calendars(all: List<CalendarInfo>): Set<Long> = chosen ?: all.filter { it.own }.map { it.id }.toSet()
+
+    fun choose(calendars: Set<Long>) {
+        prefs.edit { putStringSet("calendars", calendars.map(Long::toString).toSet()) }
+        chosen = calendars
+    }
+
+    /** Uses the internet, so not on the main thread. */
+    fun script(): String {
+        val now = ZonedDateTime.now()
+        val today = now.toLocalDate()
+        val appointments = if (!Appointments.allowed(context)) null else runCatching {
+            Appointments.on(context, today, calendars(Appointments.calendars(context)))
+        }.getOrNull()
+        val weather = place.let { if (it == null) "" else runCatching { Weather.today(it) }.getOrNull() }
+        return script(now, weather, appointments, waiting?.takeIf { it.day == today }?.text, NotificationReader.whatsApp())
+    }
 
     /** Main thread only. Follows the next alarm of the phone. */
     fun follow() {
@@ -128,10 +164,11 @@ private const val MAX_TEXT = 4_000
 
 val briefingSet = Tool(
     name = "briefing_set",
+    inRoutines = false,
     title = "Morgen-Briefing",
-    description = "Hinterlegt den Text, den das Handy nach dem ersten Wecker des Tages vorliest. Schreib ihn zum Hören: kurze " +
-        "Sätze, keine Listen, keine Links. Er soll das Wetter, die Art des Tages, die Termine und die Aufgaben nennen. Neue " +
-        "WhatsApp-Nachrichten liest das Handy selbst dazu vor. Ein neuer Text ersetzt den alten.",
+    description = "Ergänzt das Morgen-Briefing, das das Handy nach dem ersten Wecker des Tages vorliest. Datum, Wetter, Termine und " +
+        "neue WhatsApp-Nachrichten holt das Handy selbst. Hier kommt nur dazu, was es nicht weiß, zum Beispiel Aufgaben. " +
+        "Schreib zum Hören: kurze Sätze, keine Listen, keine Links. Ein neuer Text ersetzt den alten.",
     parameters = parameters(
         "date" to parameter("string", "Tag, für den der Text gilt, JJJJ-MM-TT"),
         "text" to parameter("string", "Der Text, höchstens $MAX_TEXT Zeichen"),
@@ -142,8 +179,7 @@ val briefingSet = Tool(
     val briefing = Briefing.of(context)
     if (!briefing.on) throw ToolProblem("Das Morgen-Briefing ist in der App ausgeschaltet. Der Text wurde nicht gespeichert.")
     briefing.keep(text)
-    "Das Briefing für ${text.day.format(DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMAN))} ist auf dem Handy. " +
-        "Es kommt nach dem ersten Wecker."
+    "Der Text für das Briefing am ${text.day.format(DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMAN))} ist auf dem Handy."
 }
 
 internal fun dayText(date: String, text: String, today: LocalDate): DayText {

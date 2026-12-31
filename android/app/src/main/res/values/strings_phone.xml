@@ -52,7 +52,7 @@
     <string name="mode_allow">Erlauben</string>
 
     <string name="field_routines">Abläufe</string>
-    <string name="routines_hint">Ein Ablauf macht eine oder mehrere Sachen, auf Tippen, im Widget oder wenn sich ein Bluetooth-Gerät meldet. Claude und Internet braucht er dafür nicht.</string>
+    <string name="routines_hint">Ein Ablauf macht eine oder mehrere Sachen, auf Tippen, im Widget, zu einer Uhrzeit oder wenn sich ein Bluetooth-Gerät meldet. Claude kann ihn für dich anlegen, zum Laufen braucht er Claude und Internet nicht.</string>
     <string name="routine_new">Neuer Ablauf</string>
     <string name="routine_name">Name</string>
     <string name="routine_run">Ausführen</string>
@@ -63,11 +63,12 @@
     <string name="routine_up">Nach oben</string>
     <string name="routine_trigger">Auslöser</string>
     <string name="trigger_none">Nur Tippen</string>
+    <string name="trigger_time">Uhrzeit</string>
+    <string name="trigger_time_example">07:30</string>
+    <string name="trigger_time_hint">Ohne Auswahl gilt jeder Tag.</string>
     <string name="trigger_on">Gerät verbindet sich</string>
     <string name="trigger_off">Gerät trennt sich</string>
     <string name="trigger_no_devices">Erlaube unter „Auto“ zuerst die Bluetooth-Geräte.</string>
-    <string name="trigger_on_text">Wenn sich %1$s verbindet</string>
-    <string name="trigger_off_text">Wenn sich %1$s trennt</string>
     <string name="routine_paused">%1$s (aus)</string>
     <string name="routine_actions">Das passiert</string>
     <string name="action_add">Hinzufügen</string>
@@ -82,9 +83,16 @@
     <string name="widget_empty">Lege in der App unter „Abläufe“ etwas an.</string>
 
     <string name="field_briefing">Briefing</string>
-    <string name="briefing_hint">Schaltest du den ersten Wecker des Tages in Google Uhr aus, liest das Handy den Tag vor, so laut wie der Wecker. Den Text schickt Claude vorher, neue WhatsApp-Nachrichten kommen vom Handy dazu.</string>
+    <string name="briefing_hint">Schaltest du den ersten Wecker des Tages in Google Uhr aus, liest das Handy Wetter, Termine und neue WhatsApp-Nachrichten vor, so laut wie der Wecker. Claude kann etwas ergänzen, zum Beispiel Aufgaben.</string>
     <string name="briefing_try">Jetzt vorlesen</string>
-    <string name="briefing_none">Noch kein Text für heute oder die nächsten Tage.</string>
+    <string name="briefing_extra">Dazu von Claude:</string>
+    <string name="place">Ort fürs Wetter</string>
+    <string name="place_none">Noch kein Ort, das Briefing kommt ohne Wetter.</string>
+    <string name="place_example">Stadt oder Ort</string>
+    <string name="place_unknown">Diesen Ort gibt es nicht.</string>
+    <string name="place_offline">Der Wetterdienst Open-Meteo ist nicht erreichbar.</string>
+    <string name="calendars">Kalender</string>
+    <string name="calendar_access">Zugriff auf Kalender</string>
     <string name="briefing_tap_to_stop">Tippen beendet das Vorlesen.</string>
 
     <string name="calls">Aufrufe</string>

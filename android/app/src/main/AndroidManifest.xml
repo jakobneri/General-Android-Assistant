@@ -25,6 +25,10 @@
     <!-- Morning briefing. It reads aloud after an alarm, while the app is in the background. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Automations at a time of the day, after a restart too -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Appointments for the briefing -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Hue Bridge, from Android 17 -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
@@ -120,6 +124,17 @@
         <receiver
             android:name=".routine.Routines$Receiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".routine.Routines$Reschedule"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Protected broadcasts: only the system can send them. -->
         <receiver

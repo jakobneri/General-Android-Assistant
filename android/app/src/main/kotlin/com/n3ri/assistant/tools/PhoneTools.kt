@@ -12,6 +12,10 @@ import com.n3ri.assistant.link.Question
 import com.n3ri.assistant.link.Questions
 import com.n3ri.assistant.link.Secrets
 import com.n3ri.assistant.link.ToolBox
+import com.n3ri.assistant.routine.routineDelete
+import com.n3ri.assistant.routine.routineList
+import com.n3ri.assistant.routine.routineSave
+import com.n3ri.assistant.routine.routineSet
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
@@ -23,7 +27,8 @@ val TOOLS: List<Tool> = listOf(
     callStart, notificationsRead, messageReply, whatsappDraft,
     hueList, hueLightSet, hueSceneStart, hueAutomationSet, hueStreamingStop,
     flashlightSet, wifiSet, bluetoothSet, headUnitSet,
-    musicControl, musicPlay, volumeSet, navigationStart, briefingSet,
+    musicControl, musicPlay, volumeSet, navigationStart, appStart, briefingSet,
+    routineList, routineSave, routineSet, routineDelete,
 )
 
 /** Checks the mode of a tool, asks the owner if necessary, runs the tool and writes the log. */

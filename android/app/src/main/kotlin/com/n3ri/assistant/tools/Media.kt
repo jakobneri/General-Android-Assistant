@@ -87,7 +87,12 @@ val volumeSet = Tool(
     if (percent !in 0..100) throw ToolProblem("Die Lautstärke geht von 0 bis 100.")
     val audio = context.getSystemService(AudioManager::class.java)
     val most = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-    audio.setStreamVolume(AudioManager.STREAM_MUSIC, (most * percent / 100f).roundToInt(), 0)
+    val wanted = (most * percent / 100f).roundToInt()
+    audio.setStreamVolume(AudioManager.STREAM_MUSIC, wanted, 0)
+    // Android 17 ignores this without an error if nothing of the app is visible or listens.
+    if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) != wanted) {
+        throw ToolProblem("Android hat die Lautstärke nicht geändert. Es geht, wenn „Hey Claude“ lauscht oder die App „Assistant“ offen ist.")
+    }
     "Die Medienlautstärke steht auf ${audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / most} %."
 }
 

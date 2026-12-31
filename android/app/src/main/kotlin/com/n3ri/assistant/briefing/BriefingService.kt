@@ -24,6 +24,7 @@ import com.n3ri.assistant.R
 import java.io.File
 import java.io.IOException
 import java.util.Locale
+import kotlin.concurrent.thread
 
 /**
  * Reads the briefing aloud, as loud as an alarm. The speech engine writes files and this service plays them, because
@@ -48,7 +49,12 @@ class BriefingService : Service() {
             stopSelf()
         } else if (!running) {
             running = true
-            speak(Briefing.of(this).script())
+            // The engine and the phone get this long, the weather included.
+            main.postDelayed({ fail("Die Sprachausgabe antwortet nicht") }, ENGINE_MS)
+            thread {
+                val text = Briefing.of(this).script()
+                main.post { if (running) speak(text) }
+            }
         }
         return START_NOT_STICKY
     }
@@ -63,7 +69,6 @@ class BriefingService : Service() {
     }
 
     private fun speak(text: String) {
-        main.postDelayed({ fail("Die Sprachausgabe antwortet nicht") }, ENGINE_MS)
         engine = TextToSpeech(this) { status -> main.post { if (running) write(status, text) } }
     }
 
@@ -145,7 +150,7 @@ class BriefingService : Service() {
         private const val NOTICE = 40
         private const val CHANNEL = "briefing"
         private const val STOP = "stop"
-        private const val ENGINE_MS = 30_000L
+        private const val ENGINE_MS = 40_000L
 
         var running by mutableStateOf(false)
             private set

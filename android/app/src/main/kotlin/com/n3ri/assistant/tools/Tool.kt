@@ -24,6 +24,8 @@ class Tool(
     val required: List<String> = emptyList(),
     /** Calls and messages: the tool itself asks the owner with the exact target, and the owner cannot switch that off. */
     val alwaysAsks: Boolean = false,
+    /** False for tools that make no sense as an action of an automation or that change automations. */
+    val inRoutines: Boolean = true,
     val run: (ToolCall) -> String,
 ) {
     val modes: List<Mode> get() = if (alwaysAsks) listOf(Mode.OFF, Mode.ASK) else Mode.entries
