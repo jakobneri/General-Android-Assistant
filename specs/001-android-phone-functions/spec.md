@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | Spec ID | 001-android-phone-functions |
-| Version | 0.15 |
+| Version | 0.16 |
 | Status | Approved by the Owner on 2026-12-30 |
 | Owner | Repository owner |
 
@@ -30,6 +30,7 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - Notifications of other apps (REQ-047)
 - Notes and reminders in Blossom (REQ-048)
 - Control of existing Hue Automations (REQ-049 to REQ-051)
+- Control of Tapo Plugs (REQ-086 to REQ-089)
 - A Widget with favorite commands (REQ-052 to REQ-055)
 - The Design Language of Blossom (REQ-056 to REQ-058)
 - A Morning Briefing after the alarm (REQ-059 to REQ-065)
@@ -74,6 +75,7 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 | Automation | A rule with one trigger and one or more actions that runs on the phone |
 | Head Unit Server | The server in the developer settings of Android Auto that Open Headunit connects to |
 | Hue Automation | An automation that the Owner made in the Hue app and that runs on the Hue Bridge |
+| Tapo Plug | A smart plug that the Owner set up in the Tapo app |
 | Widget | An area on the home screen that starts Tools and Automations |
 | Design Language | The colors, fonts, shapes and motion of Blossom, as listed in section 12 |
 | Morning Briefing | A spoken summary of the day after the first alarm |
@@ -117,6 +119,13 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - REQ-049: The App must list the Hue Automations with name and status.
 - REQ-050: The App must set a Hue Automation to on or off.
 - REQ-051 (optional): The App must change the time of a Hue Automation.
+
+### Tapo Plugs
+
+- REQ-086: The App must list the Tapo Plugs with name and status.
+- REQ-087: The App must set a Tapo Plug to on or off.
+- REQ-088: The App must control the Tapo Plugs directly in the home network, without a cloud service.
+- REQ-089: The App must not store the password of the Tapo account.
 
 ### Messages
 
@@ -318,6 +327,10 @@ Criteria for music, navigation, notifications and notes:
 | AC-082 | REQ-077 | The Head Unit Server runs | The Bluetooth of the car disconnects and connects again after 30 seconds | The Head Unit Server continues to run |
 | AC-089 | REQ-084 | The phone is unlocked, the time is 5 minutes and the car is not connected | The Owner starts the Head Unit Server and waits 5 minutes | The Head Unit Server is off |
 | AC-090 | REQ-085 | The App is new on the phone | The Owner opens the setting for the time | The setting shows 5 minutes and offers 5, 10 and 30 minutes |
+| AC-091 | REQ-086 | The Owner connected one Tapo Plug | The Owner asks for the plugs | The Assistant names the plug and its status |
+| AC-092 | REQ-087 | A Tapo Plug is off | The Owner asks to set it to on | The plug is on |
+| AC-093 | REQ-088 | The internet connection of the home network is off | The Owner runs an Automation that sets a Tapo Plug to on | The plug is on |
+| AC-094 | REQ-089 | The Owner connected a Tapo Plug | A reviewer examines the storage of the App | It does not contain the password |
 
 ## 7 Non-functional requirements
 
@@ -344,7 +357,7 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 - Ask first: Get a Confirmation before the App starts a call or sends a message, also in an Automation.
 - Never do: Send audio from the Wake Phrase detection to a server.
 - Never do: Give an AI Client access to a Tool that is set to off.
-- Always do: Do alarm, timer and lamp actions immediately, without a Confirmation.
+- Always do: Do alarm, timer, lamp and plug actions immediately, without a Confirmation.
 
 ## 9 Success criteria
 
@@ -399,6 +412,7 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 - ASSUMPTION-018: The target of 5 % in NFR-011 and the rule in NFR-012 are correct for the Owner. The Owner wants much less than 10 %, but did not give a number. Status: unconfirmed
 - ASSUMPTION-019: A wait time of 60 seconds before the stop (REQ-075) prevents a stop during a drive when Bluetooth disconnects for a short time. Status: unconfirmed
 - ASSUMPTION-020: The rule in REQ-082 saves battery and is sufficient for the Owner. The text of the Morning Briefing arrives at night only if the phone charges. Status: unconfirmed
+- ASSUMPTION-021: Tapo Plugs do not need a Confirmation, the same as lamps. Status: unconfirmed
 
 ## 11 Iteration log
 
@@ -419,6 +433,7 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 | 13 | After the approval: test results for the Wake Phrase added; AC-034 changed; REQ-078 and REQ-079 added. The Owner approved the test of REQ-078 on 2026-12-30. | 8 |
 | 14 | After the approval: Relay added (REQ-080 to REQ-083, NFR-013) after the Owner accepted a Cloudflare Worker without cost; OPEN-010 answered from the Android documentation | 7 |
 | 15 | After the approval: OPEN-004 answered by tests on the phone; AC-034 changed; stop of the Head Unit Server without the car added (REQ-084, REQ-085). The Owner set the time to 5 minutes. | 6 |
+| 16 | After the approval: control of Tapo Plugs added on request of the Owner (REQ-086 to REQ-089) | 6 |
 
 ## 12 Design values
 

@@ -36,7 +36,7 @@
     <string name="reader_name">Assistant: Benachrichtigungen</string>
     <string name="permissions">Rechte</string>
     <string name="need_calls">Anrufe und Kontakte</string>
-    <string name="need_network">Hue Bridge im WLAN</string>
+    <string name="need_network">Hue Bridge und Steckdosen im WLAN</string>
     <string name="need_reader">Benachrichtigungen</string>
     <string name="need_reader_hint">Für WhatsApp und YouTube Music. Claude bekommt nur Benachrichtigungen der Apps, die du hier auswählst:</string>
 
@@ -49,6 +49,15 @@
     <string name="hue_not_pressed">Der Knopf wurde nicht gedrückt.</string>
     <string name="hue_pair">Verbinden</string>
     <string name="hue_forget">Trennen</string>
+
+    <string name="plugs">Tapo-Steckdosen</string>
+    <string name="plugs_missing">Noch nicht verbunden. Melde dich mit E-Mail und Passwort aus der Tapo-App an, im selben WLAN wie die Steckdose. Die App prüft die Daten nur an der Steckdose und speichert davon einen Prüfwert, nicht das Passwort.</string>
+    <string name="plugs_mail">E-Mail</string>
+    <string name="plugs_password">Passwort</string>
+    <string name="plugs_pair">Verbinden</string>
+    <string name="plugs_searching">Sucht die Steckdosen.</string>
+    <string name="plugs_paired">Verbunden: %1$s</string>
+    <string name="plugs_forget">Trennen</string>
 
     <string name="mode_off">Aus</string>
     <string name="mode_ask">Fragen</string>

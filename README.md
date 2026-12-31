@@ -25,6 +25,7 @@ Alles andere passiert in der App: MCP-Server, Anmeldung (OAuth 2.1 mit PKCE), Fr
   - Anrufe mit Suche in den Kontakten
   - Benachrichtigungen ausgewählter Apps lesen und beantworten, WhatsApp-Entwurf öffnen
   - Philips Hue über die Bridge im selben WLAN: Räume, Lampen, Szenen, Automatisierungen
+  - Tapo-Steckdosen im selben WLAN, ohne Cloud: Zustand, an, aus. Die Anmeldung prüft die Steckdose selbst, die App speichert nur einen Prüfwert statt des Passworts.
   - Taschenlampe, WLAN, Bluetooth, Medienlautstärke
   - YouTube Music und Navigation mit Google Maps
 - **Abläufe** (`routine/`): Eine oder mehrere Funktionen, gestartet per Tippen, im Widget oder wenn sich ein Bluetooth-Gerät verbindet oder trennt. Sie laufen ohne Claude und ohne Internet.

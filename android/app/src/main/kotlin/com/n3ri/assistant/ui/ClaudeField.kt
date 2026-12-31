@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -46,6 +48,7 @@ import com.n3ri.assistant.tools.Hue
 import com.n3ri.assistant.tools.HueState
 import com.n3ri.assistant.tools.Mode
 import com.n3ri.assistant.tools.NotificationReader
+import com.n3ri.assistant.tools.Plugs
 import com.n3ri.assistant.tools.TOOLS
 import com.n3ri.assistant.tools.WHATSAPP
 import com.n3ri.assistant.tools.appName
@@ -105,6 +108,7 @@ internal fun ClaudeField(refresh: Int) {
     }
 
     HueBridgeState()
+    PlugState()
 
     Big(stringResource(R.string.clients))
     if (settings.grants.isEmpty()) Words(stringResource(R.string.clients_none))
@@ -201,6 +205,27 @@ private fun HueBridgeState() {
 }
 
 @Composable
+private fun PlugState() {
+    val context = LocalContext.current
+    val plugs = remember { Plugs.of(context) }
+    Big(stringResource(R.string.plugs))
+    if (plugs.saved.isNotEmpty()) {
+        Words(stringResource(R.string.plugs_paired, plugs.saved.joinToString { it.name }))
+        Pill(stringResource(R.string.plugs_forget), filled = false) { plugs.forget() }
+        return
+    }
+    // Not rememberTextFieldState: that would write the password into the saved state of the activity.
+    val mail = remember { TextFieldState() }
+    val password = remember { TextFieldState() }
+    Words(if (plugs.searching) stringResource(R.string.plugs_searching) else plugs.problem ?: stringResource(R.string.plugs_missing))
+    Input(mail, stringResource(R.string.plugs_mail), KeyboardType.Email)
+    SecretInput(password, stringResource(R.string.plugs_password))
+    if (!plugs.searching && mail.text.isNotBlank() && password.text.isNotEmpty()) {
+        Pill(stringResource(R.string.plugs_pair)) { plugs.pair(mail.text.toString(), password.text.toString()) }
+    }
+}
+
+@Composable
 private fun RelayAddress(link: Link) {
     val input = rememberTextFieldState(link.settings.host)
     val host = LinkSettings.hostFrom(input.text.toString())
@@ -237,16 +262,35 @@ internal fun Input(state: TextFieldState, example: String, type: KeyboardType = 
             it()
             onDone()
         },
-        decorator = { field ->
-            Box(
-                Modifier.fillMaxWidth().background(ink.copy(alpha = 0.12f)).heightIn(min = 48.dp).padding(horizontal = 15.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                if (state.text.isEmpty()) Words(example, Modifier.alpha(0.6f))
-                field()
-            }
-        },
+        decorator = frame(state, example),
     )
+}
+
+/** An [Input] that hides its text. */
+@Composable
+private fun SecretInput(state: TextFieldState, example: String) {
+    val ink = LocalInk.current
+    BasicSecureTextField(
+        state,
+        Modifier.fillMaxWidth(),
+        textStyle = Body.copy(color = ink),
+        cursorBrush = SolidColor(ink),
+        decorator = frame(state, example),
+    )
+}
+
+@Composable
+private fun frame(state: TextFieldState, example: String): TextFieldDecorator {
+    val ink = LocalInk.current
+    return TextFieldDecorator { field ->
+        Box(
+            Modifier.fillMaxWidth().background(ink.copy(alpha = 0.12f)).heightIn(min = 48.dp).padding(horizontal = 15.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            if (state.text.isEmpty()) Words(example, Modifier.alpha(0.6f))
+            field()
+        }
+    }
 }
 
 private fun format(millis: Long, pattern: String): String =
