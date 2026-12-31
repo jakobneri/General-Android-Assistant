@@ -9,6 +9,7 @@ import androidx.core.content.edit
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
+import kotlin.math.abs
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
@@ -97,11 +98,13 @@ val hueLightSet = Tool(
     name = "hue_light_set",
     title = "Hue-Licht",
     description = "Schaltet eine Lampe, einen Raum oder alle Lampen und stellt Helligkeit und Farbe ein. Helligkeit und Farbe " +
-        "schalten das Licht auch an.",
+        "schalten das Licht auch an. Für „heller“ oder „dunkler“ gibt es brightness_change, das lässt ausgeschaltete Lampen aus.",
     parameters = parameters(
         "target" to parameter("string", "Name der Lampe oder des Raums, oder „alle“"),
         "on" to parameter("boolean", "true schaltet an, false schaltet aus"),
         "brightness" to parameter("integer", "Helligkeit in Prozent").put("minimum", 1).put("maximum", 100),
+        "brightness_change" to parameter("integer", "Heller oder dunkler um so viele Prozentpunkte, zum Beispiel 5 oder -20")
+            .put("minimum", -100).put("maximum", 100),
         "color" to parameter("string", "Farbe als #rrggbb"),
         "kelvin" to parameter("integer", "Weißton, 2000 ist warm, 6500 ist kalt").put("minimum", 2000).put("maximum", 6500),
     ),
@@ -111,9 +114,16 @@ val hueLightSet = Tool(
     Hue.of(context).use { bridge ->
         val home = bridge.read()
         val (name, type, id) = lightTarget(home, arguments.need("target"))
+        val note = streamNote(home, lampsOf(home, id))
         bridge.put(type, id, change)
-        "$name: ${if (change.getJSONObject("on").getBoolean("on")) "an" else "aus"}" +
-            arguments.text("brightness")?.let { ", $it %" }.orEmpty() + "."
+        val on = change.optJSONObject("on")?.getBoolean("on")
+        listOfNotNull(
+            on?.let { if (it) "an" else "aus" },
+            arguments.text("brightness")?.takeIf { on == true }?.let { "$it %" },
+            change.optJSONObject("dimming_delta")?.let {
+                "${it.getInt("brightness_delta")} Prozentpunkte ${if (it.getString("action") == "up") "heller" else "dunkler"}"
+            },
+        ).joinToString(prefix = "$name: ", postfix = ".") + note
     }
 }
 
@@ -128,12 +138,14 @@ val hueSceneStart = Tool(
     required = listOf("scene"),
 ) { (context, arguments) ->
     Hue.of(context).use { bridge ->
-        val scenes = bridge.read().scenes
+        val home = bridge.read()
+        val scenes = home.scenes
         val inRoom = arguments.text("room")?.let { room -> match(scenes, room) { it.room } } ?: scenes
         val named = match(inRoom, arguments.need("scene")) { it.name }
         val scene = named.singleOrNull() ?: matchOne(named.ifEmpty { inRoom }, arguments.need("scene"), "Eine Szene") { "${it.name} (${it.room})" }
+        val note = streamNote(home, home.rooms.find { it.name == scene.room }?.lamps.orEmpty())
         bridge.put("scene", scene.id, JSONObject().put("recall", JSONObject().put("action", "active")))
-        "Die Szene ${scene.name} in ${scene.room} ist an."
+        "Die Szene ${scene.name} in ${scene.room} ist an.$note"
     }
 }
 
@@ -155,21 +167,70 @@ val hueAutomationSet = Tool(
     }
 }
 
+val hueStreamingStop = Tool(
+    name = "hue_streaming_stop",
+    title = "Hue Entertainment beenden",
+    description = "Beendet die Lichtsteuerung durch Hue Entertainment, zum Beispiel Hue Sync am PC oder Fernseher. Nur benutzen, " +
+        "wenn der Nutzer das ausdrücklich möchte.",
+    mode = Mode.ASK,
+) { (context) ->
+    Hue.of(context).use { bridge ->
+        val streams = bridge.read().streams
+        if (streams.isEmpty()) throw ToolProblem("Hue Entertainment läuft gerade nicht.")
+        streams.forEach { bridge.put("entertainment_configuration", it.id, JSONObject().put("action", "stop")) }
+        Thread.sleep(STREAM_CHECK_MS)
+        if (bridge.read().streams.isNotEmpty()) {
+            throw ToolProblem("Hue Entertainment läuft noch oder wieder. Beende es in dem Programm, das es gestartet hat, zum Beispiel Hue Sync.")
+        }
+        "Beendet: ${streams.joinToString { it.name }}. Das Programm am PC oder Fernseher kann es wieder starten."
+    }
+}
+
+private const val STREAM_CHECK_MS = 2_000L
+
+private fun lampsOf(home: HueHome, id: String): Set<String> = when (id) {
+    home.everything -> home.lamps.map { it.id }.toSet()
+    else -> home.rooms.find { it.group == id }?.lamps ?: setOf(id)
+}
+
+/** Ends the tool if a stream controls all [lamps]. Otherwise a sentence about the lamps that do not follow, or nothing. */
+internal fun streamNote(home: HueHome, lamps: Set<String>): String {
+    val busy = home.lamps.filter { it.id in lamps && it.id in home.streamed }
+    if (busy.isEmpty()) return ""
+    val names = busy.joinToString { it.name }
+    if (busy.size == lamps.size) {
+        throw ToolProblem(
+            "Nichts geändert: Hue Entertainment, zum Beispiel Hue Sync, steuert gerade $names und überschreibt jeden Befehl. " +
+                "Frag den Nutzer, ob es enden soll. Dafür gibt es hue_streaming_stop.",
+        )
+    }
+    return " Ohne Wirkung bei $names: Diese Lampen steuert gerade Hue Entertainment, zum Beispiel Hue Sync."
+}
+
 internal fun lightChange(arguments: JSONObject): JSONObject {
     val brightness = arguments.opt("brightness") as? Number
+    val step = (arguments.opt("brightness_change") as? Number)?.toInt()?.coerceIn(-100, 100)?.takeIf { it != 0 }
     val color = arguments.text("color")
     val kelvin = arguments.opt("kelvin") as? Number
+    if (step != null) {
+        if (brightness != null || arguments.has("on")) throw ToolProblem("„brightness_change“ geht nicht zusammen mit „brightness“ oder „on“.")
+        val delta = JSONObject().put("action", if (step > 0) "up" else "down").put("brightness_delta", abs(step))
+        return JSONObject().put("dimming_delta", delta).withColor(color, kelvin)
+    }
     val looks = brightness != null || color != null || kelvin != null
     if (!looks && !arguments.has("on")) throw ToolProblem("Sag, was sich ändern soll: an, aus, Helligkeit oder Farbe.")
     val on = if (arguments.has("on")) arguments.needSwitch() else true
     val change = JSONObject().put("on", JSONObject().put("on", on))
     if (!on) return change
     if (brightness != null) change.put("dimming", JSONObject().put("brightness", brightness.toDouble().coerceIn(1.0, 100.0)))
-    if (color != null) change.put("color", JSONObject().put("xy", xyOf(color)))
+    return change.withColor(color, kelvin)
+}
+
+private fun JSONObject.withColor(color: String?, kelvin: Number?): JSONObject = apply {
+    if (color != null) put("color", JSONObject().put("xy", xyOf(color)))
     if (color == null && kelvin != null) {
-        change.put("color_temperature", JSONObject().put("mirek", (1_000_000 / kelvin.toDouble().coerceIn(2_000.0, 6_500.0)).toInt()))
+        put("color_temperature", JSONObject().put("mirek", (1_000_000 / kelvin.toDouble().coerceIn(2_000.0, 6_500.0)).toInt()))
     }
-    return change
 }
 
 /** Name, type and ID. A room wins over a lamp with the same name. */

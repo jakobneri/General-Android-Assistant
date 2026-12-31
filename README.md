@@ -2,7 +2,7 @@
 
 Android-App, die Handyfunktionen per MCP an Claude und andere KI-Modelle gibt.
 
-Stand: Testversion 0.4.0 mit Aktivierungswort, Headunit-Server von Android Auto und den Handyfunktionen für Claude.
+Stand: Testversion 0.4.1 mit Aktivierungswort, Headunit-Server von Android Auto und den Handyfunktionen für Claude.
 
 - Spec (freigegeben): [specs/001-android-phone-functions/spec.md](specs/001-android-phone-functions/spec.md)
 - App: `android/`, Kotlin und Jetpack Compose, ein Modul `app`
@@ -65,7 +65,7 @@ Play Protect kann die APK blockieren, wenn man sie aus Browser, Messenger oder D
 Die Installation vom PC gehört nicht zu den Quellen, die Google dafür nennt. Am Handy „USB-Debugging“ einschalten, per USB verbinden und mit den Android Platform Tools ausführen:
 
 ```bash
-adb install -r assistant-0.4.0-debug.apk
+adb install -r assistant-0.4.1-debug.apk
 ```
 
 ## Bauen

@@ -20,7 +20,7 @@ import org.json.JSONObject
 val TOOLS: List<Tool> = listOf(
     alarmCreate, alarmNext, alarmList, alarmSet, alarmDelete, timerStart,
     callStart, notificationsRead, messageReply, whatsappDraft,
-    hueList, hueLightSet, hueSceneStart, hueAutomationSet,
+    hueList, hueLightSet, hueSceneStart, hueAutomationSet, hueStreamingStop,
     flashlightSet, wifiSet, bluetoothSet, headUnitSet,
     musicControl, musicPlay, volumeSet, navigationStart,
 )
