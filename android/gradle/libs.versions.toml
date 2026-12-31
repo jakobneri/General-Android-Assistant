@@ -4,12 +4,16 @@ kotlin = "2.5.0"
 composeBom = "2026.12.00"
 activityCompose = "1.13.1"
 junit = "4.13.2"
+sherpaOnnx = "2.0.4"
+coreKtx = "1.20.0"
 
 [libraries]
 kotlin-gradle-plugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
 compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }
 activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+sherpa-onnx = { group = "com.k2fsa.sherpa.onnx", name = "sherpa-onnx-static-link-onnxruntime", version.ref = "sherpaOnnx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]
