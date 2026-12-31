@@ -126,7 +126,9 @@ class Routines private constructor(private val context: Context) {
     }
 
     class Reschedule : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = of(context).scheduleAll()
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action in RESCHEDULE) of(context).scheduleAll()
+        }
     }
 
     class BluetoothTrigger : BroadcastReceiver() {
@@ -154,6 +156,9 @@ class Routines private constructor(private val context: Context) {
         private const val SETTLE_MS = 3_000L
         private const val MAX_AWAKE_MS = 50_000L
         private const val ON_TIME = "time"
+        private val RESCHEDULE = setOf(
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
+        )
         private val main = Handler(Looper.getMainLooper())
         private val waiting = mutableMapOf<String, Runnable>()
         private val last = mutableMapOf<String, Boolean>()

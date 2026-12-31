@@ -26,6 +26,7 @@ val TOOLS: List<Tool> = listOf(
     alarmCreate, alarmNext, alarmList, alarmSet, alarmDelete, timerStart,
     callStart, notificationsRead, messageReply, whatsappDraft,
     hueList, hueLightSet, hueSceneStart, hueAutomationSet, hueStreamingStop,
+    plugList, plugSet,
     flashlightSet, wifiSet, bluetoothSet, headUnitSet,
     musicControl, musicPlay, volumeSet, navigationStart, appStart, briefingSet,
     routineList, routineSave, routineSet, routineDelete,

@@ -2,7 +2,7 @@
 
 Android-App, die Handyfunktionen per MCP an Claude und andere KI-Modelle gibt.
 
-Stand: Testversion 0.5.0 mit Aktivierungswort, Headunit-Server von Android Auto und den Handyfunktionen für Claude.
+Stand: Testversion 0.6.0 mit Aktivierungswort, Headunit-Server von Android Auto und den Handyfunktionen für Claude.
 
 - Spec (freigegeben): [specs/001-android-phone-functions/spec.md](specs/001-android-phone-functions/spec.md)
 - App: `android/`, Kotlin und Jetpack Compose, ein Modul `app`
@@ -25,6 +25,7 @@ Alles andere passiert in der App: MCP-Server, Anmeldung (OAuth 2.1 mit PKCE), Fr
   - Anrufe mit Suche in den Kontakten
   - Benachrichtigungen ausgewählter Apps lesen und beantworten, WhatsApp-Entwurf öffnen
   - Philips Hue über die Bridge im selben WLAN: Räume, Lampen, Szenen, Automatisierungen
+  - Tapo-Steckdosen im selben WLAN, ohne Cloud: Zustand, an, aus. Die Anmeldung prüft die Steckdose selbst, die App speichert nur einen Prüfwert statt des Passworts.
   - Taschenlampe, WLAN, Bluetooth, Medienlautstärke
   - YouTube Music und Navigation mit Google Maps
   - Jede installierte App per Namen starten. Das Handy sucht selbst, die App-Liste geht nicht an Claude
@@ -67,7 +68,7 @@ Play Protect kann die APK blockieren, wenn man sie aus Browser, Messenger oder D
 Die Installation vom PC gehört nicht zu den Quellen, die Google dafür nennt. Am Handy „USB-Debugging“ einschalten, per USB verbinden und mit den Android Platform Tools ausführen:
 
 ```bash
-adb install -r assistant-0.5.0-debug.apk
+adb install -r assistant-0.6.0-debug.apk
 ```
 
 ## Bauen

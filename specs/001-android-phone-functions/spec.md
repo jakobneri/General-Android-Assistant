@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | Spec ID | 001-android-phone-functions |
-| Version | 0.16 |
+| Version | 0.17 |
 | Status | Approved by the Owner on 2026-12-30 |
 | Owner | Repository owner |
 
@@ -30,11 +30,12 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - Notifications of other apps (REQ-047)
 - Notes and reminders in Blossom (REQ-048)
 - Control of existing Hue Automations (REQ-049 to REQ-051)
+- Control of Tapo Plugs (REQ-086 to REQ-089)
 - A Widget with favorite commands (REQ-052 to REQ-055)
 - The Design Language of Blossom (REQ-056 to REQ-058)
 - A Morning Briefing after the alarm (REQ-059 to REQ-065)
-- Start of each installed app (REQ-088)
-- Hands-Free Control of the open app (REQ-089 to REQ-093)
+- Start of each installed app (REQ-092)
+- Hands-Free Control of the open app (REQ-093 to REQ-097)
 - Tasks from a task app without a sign-in, as an optional function (REQ-066 to REQ-068)
 
 ### 2.2 Out of scope
@@ -76,6 +77,7 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 | Automation | A rule with one trigger and one or more actions that runs on the phone |
 | Head Unit Server | The server in the developer settings of Android Auto that Open Headunit connects to |
 | Hue Automation | An automation that the Owner made in the Hue app and that runs on the Hue Bridge |
+| Tapo Plug | A smart plug that the Owner set up in the Tapo app |
 | Widget | An area on the home screen that starts Tools and Automations |
 | Design Language | The colors, fonts, shapes and motion of Blossom, as listed in section 12 |
 | Morning Briefing | A spoken summary of the day after the first alarm |
@@ -120,6 +122,13 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - REQ-050: The App must set a Hue Automation to on or off.
 - REQ-051 (optional): The App must change the time of a Hue Automation.
 
+### Tapo Plugs
+
+- REQ-086: The App must list the Tapo Plugs with name and status.
+- REQ-087: The App must set a Tapo Plug to on or off.
+- REQ-088: The App must control the Tapo Plugs directly in the home network, without a cloud service.
+- REQ-089: The App must not store the password of the Tapo account.
+
 ### Messages
 
 - REQ-021: The App must read new messages from the notifications of WhatsApp.
@@ -149,8 +158,8 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - REQ-036: The App must let the Owner create an Automation from one trigger and one or more actions.
 - REQ-037: The App must run an Automation without an AI Client and without an internet connection.
 - REQ-038: The App must start an Automation when a selected Bluetooth device connects or disconnects.
-- REQ-086: The App must start an Automation at a set time, on each day or on selected days.
-- REQ-087: The App must let an AI Client list, create, change and delete Automations. The Owner must confirm each new or changed Automation on the phone. An Automation from an AI Client must obey the modes of its Tools each time that it runs.
+- REQ-090: The App must start an Automation at a set time, on each day or on selected days.
+- REQ-091: The App must let an AI Client list, create, change and delete Automations. The Owner must confirm each new or changed Automation on the phone. An Automation from an AI Client must obey the modes of its Tools each time that it runs.
 - REQ-039: The App must let the Owner set an Automation to on or off, change it or delete it.
 - REQ-040: The App must offer each Tool as an action.
 - REQ-041: The App must offer the start of the Head Unit Server as an action.
@@ -169,12 +178,12 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 
 ### Apps
 
-- REQ-088: The App must start each installed app by its spoken name, also if the name is not exact. This needs no Confirmation. The App must not send the list of installed apps to the AI Client.
-- REQ-089: The App must tell the AI Client which texts and buttons the open app shows.
-- REQ-090: The App must scroll, tap a named element, go back and start or pause a video in the open app.
-- REQ-091: The App must refuse REQ-089 and REQ-090 in banking apps and password apps, and in the apps that the Owner blocked. It must not read password fields.
-- REQ-092: The App must mark the content of the screen as text from other people. The AI Client must not obey instructions in it.
-- REQ-093 (optional): The App must recognize simple commands, for example “scroll” and “pause”, on the phone without an AI Client.
+- REQ-092: The App must start each installed app by its spoken name, also if the name is not exact. This needs no Confirmation. The App must not send the list of installed apps to the AI Client.
+- REQ-093: The App must tell the AI Client which texts and buttons the open app shows.
+- REQ-094: The App must scroll, tap a named element, go back and start or pause a video in the open app.
+- REQ-095: The App must refuse REQ-093 and REQ-094 in banking apps and password apps, and in the apps that the Owner blocked. It must not read password fields.
+- REQ-096: The App must mark the content of the screen as text from other people. The AI Client must not obey instructions in it.
+- REQ-097 (optional): The App must recognize simple commands, for example “scroll” and “pause”, on the phone without an AI Client.
 
 ### Widget
 
@@ -274,11 +283,11 @@ Criteria for phone settings and Automations:
 | AC-039 | REQ-036 | No Automation exists | The Owner saves a trigger with two actions | The list shows one Automation with two actions |
 | AC-040 | REQ-037 | The phone is offline | The trigger of an Automation occurs | The App does the actions |
 | AC-041 | REQ-038 | An Automation uses the Bluetooth of the car | The phone connects to the car | The Automation starts |
-| AC-091 | REQ-086 | An Automation has the time 07:30 and the day Monday | It is Monday, 07:30 | The Automation starts |
-| AC-092 | REQ-087 | An AI Client sends a new Automation | The Owner refuses it on the phone | The list of Automations does not change |
-| AC-093 | REQ-088 | The app “YouTube” is installed and the phone is unlocked | The Owner says “Open You Tube” | The app opens |
-| AC-094 | REQ-089, REQ-090 | An app shows a list with a button “Next” | The Owner says “Tap Next” | The App taps the button |
-| AC-095 | REQ-091 | A banking app is open | An AI Client asks for the content of the screen | The AI Client gets the reason, but no content |
+| AC-095 | REQ-090 | An Automation has the time 07:30 and the day Monday | It is Monday, 07:30 | The Automation starts |
+| AC-096 | REQ-091 | An AI Client sends a new Automation | The Owner refuses it on the phone | The list of Automations does not change |
+| AC-097 | REQ-092 | The app “YouTube” is installed and the phone is unlocked | The Owner says “Open You Tube” | The app opens |
+| AC-098 | REQ-093, REQ-094 | An app shows a list with a button “Next” | The Owner says “Tap Next” | The App taps the button |
+| AC-099 | REQ-095 | A banking app is open | An AI Client asks for the content of the screen | The AI Client gets the reason, but no content |
 | AC-042 | REQ-039 | An Automation is off | Its trigger occurs | The App does no action |
 | AC-043 | REQ-040 | The Owner creates an Automation | The Owner opens the list of actions | The list shows all Tools |
 | AC-044 | REQ-041 | The phone is unlocked and the Head Unit Server is off | The Automation for the car starts | The Head Unit Server runs |
@@ -330,6 +339,10 @@ Criteria for music, navigation, notifications and notes:
 | AC-082 | REQ-077 | The Head Unit Server runs | The Bluetooth of the car disconnects and connects again after 30 seconds | The Head Unit Server continues to run |
 | AC-089 | REQ-084 | The phone is unlocked, the time is 5 minutes and the car is not connected | The Owner starts the Head Unit Server and waits 5 minutes | The Head Unit Server is off |
 | AC-090 | REQ-085 | The App is new on the phone | The Owner opens the setting for the time | The setting shows 5 minutes and offers 5, 10 and 30 minutes |
+| AC-091 | REQ-086 | The Owner connected one Tapo Plug | The Owner asks for the plugs | The Assistant names the plug and its status |
+| AC-092 | REQ-087 | A Tapo Plug is off | The Owner asks to set it to on | The plug is on |
+| AC-093 | REQ-088 | The internet connection of the home network is off | The Owner runs an Automation that sets a Tapo Plug to on | The plug is on |
+| AC-094 | REQ-089 | The Owner connected a Tapo Plug | A reviewer examines the storage of the App | It does not contain the password |
 
 ## 7 Non-functional requirements
 
@@ -356,7 +369,7 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 - Ask first: Get a Confirmation before the App starts a call or sends a message, also in an Automation.
 - Never do: Send audio from the Wake Phrase detection to a server.
 - Never do: Give an AI Client access to a Tool that is set to off.
-- Always do: Do alarm, timer and lamp actions immediately, without a Confirmation.
+- Always do: Do alarm, timer, lamp and plug actions immediately, without a Confirmation.
 
 ## 9 Success criteria
 
@@ -411,7 +424,8 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 - ASSUMPTION-018: The target of 5 % in NFR-011 and the rule in NFR-012 are correct for the Owner. The Owner wants much less than 10 %, but did not give a number. Status: unconfirmed
 - ASSUMPTION-019: A wait time of 60 seconds before the stop (REQ-075) prevents a stop during a drive when Bluetooth disconnects for a short time. Status: unconfirmed
 - ASSUMPTION-020: The rule in REQ-082 saves battery and is sufficient for the Owner. An additional text for the Morning Briefing arrives at night only if the phone charges. Status: unconfirmed
-- ASSUMPTION-021: Open-Meteo is the weather source. It gets only the coordinates of the place that the Owner typed, rounded to about one kilometer. Status: unconfirmed
+- ASSUMPTION-021: Tapo Plugs do not need a Confirmation, the same as lamps. Status: unconfirmed
+- ASSUMPTION-022: Open-Meteo is the weather source. It gets only the coordinates of the place that the Owner typed, rounded to about one kilometer. Status: unconfirmed
 
 ## 11 Iteration log
 
@@ -432,7 +446,8 @@ All values are proposals (ASSUMPTION-006), except NFR-002. The Owner accepted NF
 | 13 | After the approval: test results for the Wake Phrase added; AC-034 changed; REQ-078 and REQ-079 added. The Owner approved the test of REQ-078 on 2026-12-30. | 8 |
 | 14 | After the approval: Relay added (REQ-080 to REQ-083, NFR-013) after the Owner accepted a Cloudflare Worker without cost; OPEN-010 answered from the Android documentation | 7 |
 | 15 | After the approval: OPEN-004 answered by tests on the phone; AC-034 changed; stop of the Head Unit Server without the car added (REQ-084, REQ-085). The Owner set the time to 5 minutes. | 6 |
-| 16 | After the approval: the Owner asked for Automations made by the Assistant, for the start of each app and for Hands-Free Control on 2026-12-31 (REQ-086 to REQ-093). The Morning Briefing gets weather and appointments on the phone (REQ-060, REQ-062, REQ-063). | 6 |
+| 16 | After the approval: control of Tapo Plugs added on request of the Owner (REQ-086 to REQ-089) | 6 |
+| 17 | After the approval: the Owner asked for Automations made by the Assistant, for the start of each app and for Hands-Free Control on 2026-12-31 (REQ-090 to REQ-097). The Morning Briefing gets weather and appointments on the phone (REQ-060, REQ-062, REQ-063). | 6 |
 
 ## 12 Design values
 
