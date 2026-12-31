@@ -28,38 +28,54 @@ class Detector(assets: AssetManager, sensitivity: Sensitivity) : AutoCloseable {
             keywordsFile = "wake/keywords.txt",
             keywordsScore = sensitivity.score,
             keywordsThreshold = sensitivity.threshold,
-            numTrailingBlanks = 1,
+            numTrailingBlanks = 0,
         ),
     )
-    private var stream: OnlineStream? = null
+    /**
+     * The model works in steps of 320 ms. Two streams, half a step apart, find the phrase earlier
+     * and also when one of them cuts it at a bad place.
+     */
+    private var streams = emptyList<OnlineStream>()
+
+    val nextBlock get() = gate.nextBlock
+    val isLoud get() = gate.isLoud
 
     fun accept(block: FloatArray): Boolean {
         for (part in gate.accept(block)) {
-            val current = stream ?: spotter.createStream("").also { stream = it }
-            current.acceptWaveform(part, SAMPLE_RATE)
-            while (spotter.isReady(current)) {
-                spotter.decode(current)
-                if (spotter.getResult(current).keyword.isNotEmpty()) {
-                    dropStream()
-                    return true
-                }
+            if (streams.isEmpty()) {
+                streams = List(2) { spotter.createStream("") }
+                streams[1].acceptWaveform(FloatArray(HALF_STEP), SAMPLE_RATE)
+            }
+            if (streams.any { finds(it, part) }) {
+                dropStreams()
+                return true
             }
         }
-        if (!gate.isOpen) dropStream()
+        if (!gate.isOpen) dropStreams()
         return false
     }
 
-    private fun dropStream() {
-        stream?.release()
-        stream = null
+    private fun finds(stream: OnlineStream, part: FloatArray): Boolean {
+        stream.acceptWaveform(part, SAMPLE_RATE)
+        while (spotter.isReady(stream)) {
+            spotter.decode(stream)
+            if (spotter.getResult(stream).keyword.isNotEmpty()) return true
+        }
+        return false
+    }
+
+    private fun dropStreams() {
+        streams.forEach { it.release() }
+        streams = emptyList()
     }
 
     override fun close() {
-        dropStream()
+        dropStreams()
         spotter.release()
     }
 
     companion object {
         const val SAMPLE_RATE = 16_000
+        private const val HALF_STEP = 2_560
     }
 }

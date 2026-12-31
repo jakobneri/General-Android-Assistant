@@ -11,7 +11,7 @@ Stand: Testversion 0.1.4. Sie prüft das Aktivierungswort und den Headunit-Serve
 ## Testversion
 
 - **Hey Claude** (`wake/`): Ein Vordergrunddienst hört über das Mikrofon mit. Das Sprachmodell läuft nur, wenn es lauter ist als der Hintergrund. Nach der Erkennung gibt die App das Mikrofon frei und ruft den Standard-Assistenten so auf wie Android beim langen Druck auf Ein/Aus (`SearchManager.launchAssist`, nicht im öffentlichen SDK). Ersatzwege sind `Activity.showAssist` und das Antippen des Sprachmodus in der Claude-App. Die App hat keine Internet-Berechtigung.
-- **Auto** (`car/`): Verbindet sich das gewählte Bluetooth-Gerät, startet die Bedienungshilfe den Headunit-Server über das Entwicklermenü von Android Auto. 60 Sekunden nach dem Trennen stoppt sie ihn. Beides braucht ein entsperrtes Handy.
+- **Auto** (`car/`): Verbindet sich das gewählte Bluetooth-Gerät, startet die Bedienungshilfe den Headunit-Server über das Entwicklermenü von Android Auto. 60 Sekunden nach dem Trennen stoppt sie ihn. Ein Server, der ohne Auto läuft, stoppt nach 5 Minuten (einstellbar). Beides braucht ein entsperrtes Handy.
 - **Akku** (`battery/`): Lauschen und Pause wechseln sich alle 30 Minuten ab. Der Unterschied im Verbrauch ergibt den Anteil am Tag.
 - **Protokoll**: bleibt auf dem Handy, bis man es teilt.
 

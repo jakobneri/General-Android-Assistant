@@ -31,7 +31,6 @@ class WakeActivity : Activity() {
         setContentView(View(this))
         setShowWhenLocked(true)
         setTurnScreenOn(true)
-        vibrate(this)
         main.postDelayed(::finish, TIMEOUT_MS)
     }
 

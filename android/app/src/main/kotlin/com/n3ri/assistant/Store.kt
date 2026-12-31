@@ -9,8 +9,8 @@ import com.n3ri.assistant.battery.BatteryTotals
 import com.n3ri.assistant.car.CarState
 
 enum class Sensitivity(val score: Float, val threshold: Float) {
-    STRICT(1.0f, 0.35f),
-    NORMAL(1.5f, 0.2f),
+    STRICT(1.0f, 0.45f),
+    NORMAL(1.0f, 0.35f),
     LOOSE(2.5f, 0.1f),
 }
 
@@ -33,12 +33,14 @@ class Store private constructor(context: Context) {
     var carAddress: String? by Pref({ getString("carAddress", null) }, { putString("carAddress", it) })
     var carName: String? by Pref({ getString("carName", null) }, { putString("carName", it) })
     var openHeadunit: Boolean by Pref({ getBoolean("openHeadunit", true) }, { putBoolean("openHeadunit", it) })
+    var minutesWithoutCar: Int by Pref({ getInt("minutesWithoutCar", 5) }, { putInt("minutesWithoutCar", it) })
     var car: CarState by Pref(
         {
             CarState(
                 connected = getBoolean("car.connected", false),
                 disconnectedAt = getLong("car.disconnectedAt", 0),
                 serverOn = getBoolean("car.serverOn", false),
+                startedAt = getLong("car.startedAt", 0),
                 hold = getBoolean("car.hold", false),
                 bootCount = getInt("car.bootCount", 0),
             )
@@ -47,6 +49,7 @@ class Store private constructor(context: Context) {
             putBoolean("car.connected", it.connected)
             putLong("car.disconnectedAt", it.disconnectedAt)
             putBoolean("car.serverOn", it.serverOn)
+            putLong("car.startedAt", it.startedAt)
             putBoolean("car.hold", it.hold)
             putInt("car.bootCount", it.bootCount)
         },
