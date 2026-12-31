@@ -57,15 +57,15 @@ val screenTap = Tool(
         scene
     }
     if (!scene.done) {
-        val question = scene.question(context.appName(scene.app))
-            // A longer question needs the app itself, and then the other app is no longer open.
-            ?: throw ToolProblem("Der eingegebene Text ist zu lang für eine Bestätigung. Das tippt der Nutzer selbst an.")
+        val notice = scene.question(context.appName(scene.app))
         // The screen stays free while the owner decides, and it can change. The yes counts only for the same scene.
-        confirm(question)
+        confirm(notice ?: scene.fullQuestion(context.appName(scene.app)))
+        // The owner reads a long question in this app. After the yes, the other app has to come back.
+        if (notice == null) Screen.raise(context, scene.app, above = setOf(CLAUDE_APP))
         handsFree(context) {
             val roots = roots()
             val item = choose(items(roots), text, position)
-            if (sceneOf(target, roots, item) != scene) throw ToolProblem("Der Bildschirm hat sich geändert. Es ist nichts passiert.")
+            if (!sceneOf(target, roots, item).sameAs(scene)) throw ToolProblem("Der Bildschirm hat sich geändert. Es ist nichts passiert.")
             press(item)
         }
     }
@@ -192,7 +192,7 @@ internal data class Scene(
 ) {
     /**
      * As much as fits in a notice. The typed text is always whole, because the tap can send it, and equal buttons always
-     * come with their row. Null if that is too long. The comparison after the yes uses the whole texts.
+     * come with their row. Null if that is too long, then the owner gets [fullQuestion] in this app. The comparison after the yes uses the whole texts.
      */
     fun question(appName: String): String? = listOf(30, 20).firstNotNullOfOrNull { limit ->
         val head = listOfNotNull(
@@ -206,6 +206,18 @@ internal data class Scene(
             head.joinToString("\n").takeIf { !repeated },
         ).firstOrNull(::fitsNotice)
     }
+
+    fun fullQuestion(appName: String): String = listOfNotNull(
+        "In $appName antippen: „$label“",
+        row.ifEmpty { null }?.let { "In der Zeile: „$it“" },
+        header.joinToString(" | ").ifEmpty { null }?.let { "Oben steht: „$it“" },
+        inputs.joinToString(" | ").ifEmpty { null }?.let { "Eingegeben ist: „$it“" },
+    ).joinToString("\n")
+
+    /** A clock or the time of a video at the top can go on while the owner decides. */
+    fun sameAs(other: Scene) = still() == other.still()
+
+    private fun still() = copy(header = header.map { it.replace(Regex("\\d{1,2}(:\\d{2}){1,2}"), "") })
 
     private fun short(text: String, limit: Int) = if (text.length > limit) text.take(limit) + "…" else text
 

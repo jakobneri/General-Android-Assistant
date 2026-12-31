@@ -133,6 +133,16 @@ class HandsFreeTest {
     }
 
     @Test
+    fun `a full question keeps a long text, and only a running clock may change`() {
+        fun scene(top: String, draft: String) = listOf(area(text(top), Seen(Unit, draft, input = true), button("Senden"))).let { sceneOf("x", it, choose(items(it), "Senden", 0)) }
+        val draft = "Ein langer Text. ".repeat(40).trim()
+        assertTrue(scene("0:35", draft).fullQuestion("X").contains(draft))
+        assertTrue(scene("0:35", draft).sameAs(scene("0:41", draft)))
+        assertFalse(scene("Anna", draft).sameAs(scene("Ben", draft)))
+        assertFalse(scene("0:35", "um 10:00").sameAs(scene("0:35", "um 11:00")))
+    }
+
+    @Test
     fun `banking and password apps are off limits`() {
         for ((id, name) in listOf(
             "de.sparkasse.app" to "Sparkasse", "com.example.x" to "Meine Bank", "com.x8bit.bitwarden" to "Bitwarden", "de.number26.android" to "N26",
