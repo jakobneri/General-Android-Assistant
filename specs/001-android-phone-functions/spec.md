@@ -207,12 +207,15 @@ The Owner wants to replace Google Assistant with Claude on an Android phone. The
 - REQ-026: The App must refuse each AI Client that the Owner did not approve on the phone.
 - REQ-027: The App must let the Owner remove the approval of an AI Client.
 - REQ-028: The App must let the Owner set each Tool to off, ask or allow.
-- REQ-029: The App must keep a log of each Tool call with time, AI Client, Tool and result.
+- REQ-029: The App must keep a log of each Tool call with time, AI Client, Tool and result. The log must not contain the text of notifications.
 - REQ-030: If a Tool call fails, the App must return the reason to the AI Client.
 - REQ-080: The App must be reachable for AI Clients through the Relay.
 - REQ-081: The Relay must only transfer data. It must not store the content of Tool calls or results.
 - REQ-082: The App must keep the connection to the Relay only while the screen is on or the phone charges.
 - REQ-083: If the phone is not connected to the Relay, the AI Client must get this as the reason.
+- REQ-086: The App must refuse each new sign-in of an AI Client, except in the 5 minutes after the Owner allowed a sign-in in the App.
+- REQ-087: Only the browser that started a sign-in can complete it.
+- REQ-088: The App must get a Confirmation before it replaces the saved home address.
 
 ## 6 Acceptance criteria
 
@@ -258,6 +261,9 @@ Each criterion tests the requirement in the same row.
 | AC-086 | REQ-081 | An AI Client called a Tool | A reviewer examines the storage and the logs of the Relay | They do not contain the content of the call or the result |
 | AC-087 | REQ-082 | The phone does not charge and is connected to the Relay | The Owner sets the screen to off, then to on | The connection stops, then starts again |
 | AC-088 | REQ-083 | The phone does not charge and the screen is off | An AI Client calls a Tool | The AI Client gets the reason that the phone is not connected |
+| AC-091 | REQ-086 | The Owner did not allow a sign-in in the App | An AI Client starts a sign-in | The browser shows how to allow it and the phone shows no question |
+| AC-092 | REQ-087 | A sign-in is open and the Owner allowed it | A different browser opens the page of the sign-in | The browser gets no access |
+| AC-093 | REQ-088 | A home address is saved | An AI Client sends a new home address | The phone shows a request for Confirmation with the new address |
 
 Criteria for phone settings and Automations:
 

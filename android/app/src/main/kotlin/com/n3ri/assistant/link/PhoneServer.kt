@@ -33,7 +33,7 @@ class PhoneServer(
             "GET /mcp", "DELETE /mcp" -> Reply(405)
             "POST /register" -> access.register(request.body)
             "GET /authorize" -> access.authorize(base, request.query)
-            "GET /wait" -> access.wait(request.query)
+            "GET /wait" -> access.wait(request.query, request.headers["cookie"])
             "POST /token" -> access.token(request.body)
             else -> Reply(404)
         }

@@ -64,6 +64,7 @@ val notificationsRead = Tool(
     description = "Liest die aktuellen Benachrichtigungen der Apps, die der Nutzer ausgewählt hat, zum Beispiel neue " +
         "WhatsApp-Nachrichten. Nur benutzen, wenn der Nutzer danach fragt. Schon gelesene Nachrichten fehlen.",
     readOnly = true,
+    privateResult = true,
     parameters = parameters("app" to parameter("string", "Nur diese App, zum Beispiel WhatsApp")),
 ) { (context, arguments) ->
     val readable = LinkSettings.of(context).readable
@@ -96,7 +97,9 @@ val messageReply = Tool(
     val text = arguments.need("text")
     val readable = LinkSettings.of(context).readable
     val open = NotificationReader.current().filter { it.packageName in readable && replyAction(it.notification) != null }
-    val chosen = matchOne(open, arguments.need("chat"), "Eine Nachricht zum Beantworten von") { title(it.notification) }
+    // Without the right to read notifications, an AI client does not learn the names of the chats either.
+    val secret = LinkSettings.of(context).mode(notificationsRead) == Mode.OFF
+    val chosen = matchOne(open, arguments.need("chat"), "Eine Nachricht zum Beantworten von", secret) { title(it.notification) }
     val app = context.appName(chosen.packageName)
     confirm("An ${title(chosen.notification)} ($app):\n$text")
     val action = replyAction(chosen.notification)!!
@@ -140,18 +143,21 @@ private fun title(notification: Notification): String = notification.extras.run 
 private fun describe(app: String, item: StatusBarNotification): String {
     val notification = item.notification
     val messages = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(notification)?.messages
-        ?.map { "${clock(it.timestamp)} ${it.person?.name ?: "Ich"}: ${it.text ?: "(kein Text)"}" }
+        ?.map { "${clock(it.timestamp)} ${oneLine(it.person?.name ?: "Ich")}: ${oneLine(it.text ?: "(kein Text)")}" }
     val text = notification.extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
         ?: notification.extras.getCharSequence(Notification.EXTRA_TEXT)
     val content = when {
         !messages.isNullOrEmpty() -> messages.joinToString("\n")
         text.isNullOrBlank() -> "Android versteckt den Text dieser Benachrichtigung."
-        else -> "${clock(item.postTime)} $text"
+        else -> "${clock(item.postTime)} ${oneLine(text)}"
     }
-    return "$app, ${title(notification)}\n${content.take(MAX_TEXT)}"
+    return "$app, ${oneLine(title(notification))}\n${content.take(MAX_TEXT)}"
 }
 
 private const val MAX_TEXT = 2_000
+
+/** A line break in a message could look like the next message, from a different person. */
+internal fun oneLine(text: CharSequence): String = text.trim().replace(Regex("\\s*[\\n\\r\\u000B\\u000C\\u0085\\u2028\\u2029]\\s*"), " / ")
 
 private fun clock(millis: Long) =
     Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))

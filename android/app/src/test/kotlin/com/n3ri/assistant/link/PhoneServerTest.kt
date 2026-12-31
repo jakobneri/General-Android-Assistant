@@ -23,7 +23,8 @@ class PhoneServerTest {
             get() = Grant.list(text)
             set(value) { text = Grant.text(value) }
     }
-    private val access = Access("key", store, { time }) { asked += it }
+    private var isOpen = true
+    private val access = Access("key", store, { time }, { isOpen }) { asked += it }
     private val tools = object : ToolBox {
         override fun list() = JSONArray().put(JSONObject().put("name", "flashlight_set"))
         override fun call(client: Grant, name: String, arguments: JSONObject) =
@@ -31,7 +32,8 @@ class PhoneServerTest {
     }
     private val server = PhoneServer(BASE, "1", access, tools)
 
-    private fun get(path: String, query: String = "") = server.handle(Request("GET", path, query))
+    private fun get(path: String, query: String = "", cookie: String? = null) =
+        server.handle(Request("GET", path, query, if (cookie == null) emptyMap() else mapOf("cookie" to cookie)))
     private fun post(path: String, body: String, headers: Map<String, String> = emptyMap()) =
         server.handle(Request("POST", ROOT + path, headers = headers, body = body))
     private fun form(vararg values: Pair<String, String>) = withQuery("", *values).drop(1)
@@ -55,10 +57,12 @@ class PhoneServerTest {
         return get("$ROOT/authorize", form(*values.toList().toTypedArray()))
     }
 
-    private fun waitFor(reply: Reply): Reply {
+    private fun cookie(reply: Reply) = reply.headers.getValue("set-cookie").substringBefore(";")
+
+    private fun waitFor(reply: Reply, cookie: String? = cookie(reply)): Reply {
         assertEquals(302, reply.status)
         val (path, query) = reply.headers.getValue("location").removePrefix("https://relay.example").split("?")
-        return get(path, query)
+        return get(path, query, cookie)
     }
 
     private fun back(reply: Reply) = formOf(reply.headers.getValue("location").substringAfter("?"))
@@ -123,6 +127,43 @@ class PhoneServerTest {
         access.decide(asked.single().id, false)
         assertEquals(mapOf("error" to "access_denied", "state" to "s 1"), back(waitFor(started)))
         assertTrue(store.grants.isEmpty())
+    }
+
+    @Test
+    fun `only the browser that started a sign-in completes it`() {
+        val started = authorize(register())
+        assertTrue(started.headers.getValue("set-cookie").endsWith("; Path=$ROOT; Max-Age=300; Secure; HttpOnly; SameSite=Lax"))
+        val other = cookie(authorize(register()))
+        access.decide(asked.first().id, true)
+        for (wrong in listOf(null, other, cookie(started) + "x", cookie(started).substringBefore("=") + "=")) {
+            val reply = waitFor(started, wrong)
+            assertEquals(403, reply.status)
+            assertFalse(reply.body.contains(asked.first().code))
+        }
+        assertTrue("code" in back(waitFor(started, "$other; ${cookie(started)}")))
+    }
+
+    @Test
+    fun `a sign-in starts only while the owner allows it`() {
+        val client = register()
+        isOpen = false
+        assertEquals(403, authorize(client).status)
+        assertTrue(asked.isEmpty())
+        val before = signInWhileOpen(client)
+        assertEquals(200, rpc(before.getString("access_token"), "ping").status)
+        assertEquals(200, refresh(client, before.getString("refresh_token")).status)
+    }
+
+    private fun signInWhileOpen(client: String): JSONObject {
+        isOpen = true
+        return signIn(client).also { isOpen = false }
+    }
+
+    @Test
+    fun `the name of a client cannot change how the question reads`() {
+        authorize(register(name = "Claude\n\n\u202Eevil\u200B " + "x".repeat(100)))
+        assertTrue(asked.single().name.startsWith("Claude evil x"))
+        assertEquals(40, asked.single().name.length)
     }
 
     @Test

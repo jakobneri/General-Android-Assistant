@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.n3ri.assistant.BuildConfig
@@ -35,9 +36,13 @@ class Link private constructor(private val context: Context) {
     var problem by mutableStateOf("")
         private set
 
+    /** Before this time an AI client can start a sign-in, 0 if it cannot. */
+    var signInUntil by mutableLongStateOf(0L)
+        private set
+
     private val main = Handler(Looper.getMainLooper())
     private val workers = Executors.newCachedThreadPool()
-    private val access: Access = Access(settings.key, settings) { signIn ->
+    private val access: Access = Access(settings.key, settings, isOpen = { System.currentTimeMillis() < signInUntil }) { signIn ->
         val question = Question(
             signIn.id,
             context.getString(R.string.sign_in_title, signIn.name, signIn.code),
@@ -49,6 +54,7 @@ class Link private constructor(private val context: Context) {
     private var socket: RelaySocket? = null
     private var tries = 0
     private val connectAgain = Runnable { follow() }
+    private val endSignIn = Runnable { signInUntil = 0 }
     private val sleep = Runnable { disconnect(LinkState.SLEEPING) }
 
     init {
@@ -105,7 +111,16 @@ class Link private constructor(private val context: Context) {
 
     fun remove(grant: Grant) = access.remove(grant.id)
 
-    private fun decide(id: String, yes: Boolean): Unit = access.decide(id, yes)
+    fun allowSignIn() {
+        signInUntil = System.currentTimeMillis() + Access.SIGN_IN_MS
+        main.removeCallbacks(endSignIn)
+        main.postDelayed(endSignIn, Access.SIGN_IN_MS)
+    }
+
+    private fun decide(id: String, yes: Boolean) {
+        access.decide(id, yes)
+        if (yes) signInUntil = 0
+    }
 
     private fun connect() {
         if (socket != null) return

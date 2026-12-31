@@ -100,6 +100,11 @@ internal fun ClaudeField(refresh: Int) {
             context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("MCP", address))
         }
         Words(stringResource(R.string.connector_hint))
+        if (link.signInUntil > 0) {
+            Words(stringResource(R.string.sign_in_open, format(link.signInUntil, "HH:mm")))
+        } else {
+            Pill(stringResource(R.string.sign_in_allow)) { link.allowSignIn() }
+        }
     }
 
     HueBridgeState()
