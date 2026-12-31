@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import java.io.IOException
-import java.util.Base64
 import kotlin.concurrent.thread
 import org.json.JSONArray
 import org.json.JSONObject
@@ -43,8 +42,8 @@ class Plugs private constructor(context: Context) {
                 if (found.isEmpty()) throw ToolProblem("Keine Steckdose gefunden. Das Handy muss im selben WLAN sein.")
                 val results = found.map { plug -> runCatching { greet(plug, accounts) } }
                 val good = results.mapNotNull { it.getOrNull() }
-                if (good.isEmpty()) results.first().getOrThrow()
-                prefs.edit { putString("account", Base64.getEncoder().encodeToString(good.first().second)) }
+                if (good.isEmpty()) throw results.first().exceptionOrNull()!!
+                prefs.edit { putString("account", Vault.lock(good.first().second)) }
                 save(good.map { it.first })
             } catch (reason: ToolProblem) {
                 problem = reason.message
@@ -93,7 +92,9 @@ class Plugs private constructor(context: Context) {
     }
 
     private fun <R> use(plug: SavedPlug, work: (TapoPlug) -> R): R {
-        val accounts = listOf(Base64.getDecoder().decode(prefs.getString("account", null).orEmpty()))
+        val account = Vault.open(prefs.getString("account", null).orEmpty())
+            ?: throw ToolProblem("Die Anmeldung ist nicht mehr lesbar. Verbinde die Steckdose in der App neu.")
+        val accounts = listOf(account)
         return try {
             work(TapoPlug(plug.address, accounts))
         } catch (_: IOException) {
